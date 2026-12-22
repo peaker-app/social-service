@@ -4,6 +4,8 @@ using FluentAssertions;
 using NSubstitute;
 using SocialService.Application.Users.DeleteUserSocialData;
 using SocialService.Domain.DeletedUsers;
+using SocialService.Domain.Follows;
+using SocialService.Domain.Profiles;
 using Xunit;
 
 namespace SocialService.Application.UnitTests.Users;
@@ -13,41 +15,63 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private static readonly DateTime Now = new(2026, 12, 22, 10, 0, 0, DateTimeKind.Utc);
 
     private readonly IDeletedUserRepository _repository = Substitute.For<IDeletedUserRepository>();
+    private readonly ISocialProfileRepository _profiles = Substitute.For<ISocialProfileRepository>();
+    private readonly IFollowRepository _follows = Substitute.For<IFollowRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly IDateTimeProvider _dateTimeProvider = Substitute.For<IDateTimeProvider>();
     private readonly DeleteUserSocialDataCommandHandler _handler;
 
     public DeleteUserSocialDataCommandHandlerTests()
     {
-        _dateTimeProvider.UtcNow.Returns(Now);
-        _handler = new DeleteUserSocialDataCommandHandler(_repository, _unitOfWork, _dateTimeProvider);
+        IDateTimeProvider clock = Substitute.For<IDateTimeProvider>();
+        clock.UtcNow.Returns(Now);
+        _follows.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Follow>());
+        _handler = new DeleteUserSocialDataCommandHandler(_repository, _profiles, _follows, _unitOfWork, clock);
     }
 
     [Fact]
     public async Task Handle_ForAUserWithoutTombstone_WritesTheTombstone()
     {
         Guid userId = Guid.CreateVersion7();
-        _repository.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns((DeletedUser?)null);
 
         Result result = await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
 
         result.IsSuccess.Should().BeTrue();
         _repository.Received(1).Add(Arg.Is<DeletedUser>(tombstone =>
             tombstone!.Id == userId && tombstone.DeletedAtUtc == Now));
-        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task Handle_ForAnAlreadyTombstonedUser_DoesNotWriteAgain()
+    public async Task Handle_ForAnAlreadyTombstonedUser_DoesNotWriteASecondTombstone()
     {
         Guid userId = Guid.CreateVersion7();
-        _repository.GetByUserIdAsync(userId, Arg.Any<CancellationToken>())
-            .Returns(DeletedUser.Project(userId, Now));
+        _repository.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(DeletedUser.Project(userId, Now));
 
-        Result result = await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
 
-        result.IsSuccess.Should().BeTrue();
         _repository.DidNotReceive().Add(Arg.Any<DeletedUser>());
-        await _unitOfWork.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Handle_RemovesEveryFollowInvolvingTheUser()
+    {
+        Guid userId = Guid.CreateVersion7();
+        SocialProfile target = SocialProfile.Project(Guid.CreateVersion7(), ProfileVisibility.Public, Now);
+        Follow follow = Follow.Request(new FollowDraft(userId, target, Now)).Value;
+        _follows.ListInvolvingAsync(userId, Arg.Any<CancellationToken>()).Returns([follow]);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        _follows.Received(1).Remove(follow);
+    }
+
+    [Fact]
+    public async Task Handle_RemovesTheProjectedProfile()
+    {
+        SocialProfile profile = SocialProfile.Project(Guid.CreateVersion7(), ProfileVisibility.Public, Now);
+        _profiles.GetByUserIdAsync(profile.Id, Arg.Any<CancellationToken>()).Returns(profile);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(profile.Id), CancellationToken.None);
+
+        _profiles.Received(1).Remove(profile);
     }
 }

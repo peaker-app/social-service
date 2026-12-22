@@ -1,4 +1,6 @@
 using Common.Application.Behaviors;
+using SocialService.Application.Follows;
+using SocialService.Application.Users;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +19,8 @@ public static class DependencyInjection
         });
 
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
+        services.AddScoped<ActiveAccountGuard>();
+        services.AddScoped<FollowListAccess>();
 
         return services;
     }
