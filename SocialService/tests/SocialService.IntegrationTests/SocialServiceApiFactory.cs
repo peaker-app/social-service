@@ -1,0 +1,144 @@
+using System.Globalization;
+using System.Net.Http.Headers;
+using Common.Contracts.Users;
+using MassTransit;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using SocialService.Infrastructure.Persistence;
+using Testcontainers.PostgreSql;
+using Testcontainers.RabbitMq;
+using Xunit;
+
+namespace SocialService.IntegrationTests;
+
+public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private const int PollAttempts = 20;
+
+    private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
+
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:16-alpine")
+        .WithDatabase("peaker_social")
+        .WithUsername("peaker")
+        .WithPassword("peaker")
+        .Build();
+
+    private readonly RabbitMqContainer _rabbitMq = new RabbitMqBuilder("rabbitmq:3-management-alpine").Build();
+
+    private readonly TestTokenSigning _tokenSigning = new();
+
+    public HttpClient CreateClientWithAudience(Guid userId, string audience)
+    {
+        HttpClient client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", _tokenSigning.CreateAccessTokenForAudience(userId, audience));
+
+        return client;
+    }
+
+    public async Task PublishUserDeletedAsync(UserDeleted message)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        IPublishEndpoint publishEndpoint = scope.ServiceProvider.GetRequiredService<IPublishEndpoint>();
+
+        await publishEndpoint.Publish(message);
+    }
+
+    public async Task<int> CountTombstonesAsync(Guid userId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.DeletedUsers.AsNoTracking().CountAsync(deleted => deleted.Id == userId);
+    }
+
+    public async Task<bool> WaitForTombstoneAsync(Guid userId)
+    {
+        for (int attempt = 0; attempt < PollAttempts; attempt++)
+        {
+            if (await CountTombstonesAsync(userId) > 0)
+            {
+                return true;
+            }
+
+            await Task.Delay(PollInterval);
+        }
+
+        return false;
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+
+        builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(BuildSettings()));
+
+        builder.ConfigureTestServices(services =>
+            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, ConfigureTestJwtBearer));
+    }
+
+    private void ConfigureTestJwtBearer(JwtBearerOptions options)
+    {
+        options.Authority = null;
+        options.RequireHttpsMetadata = false;
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = TestTokenSigning.Issuer,
+            ValidateAudience = true,
+            ValidAudiences = [TestTokenSigning.Audience],
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = _tokenSigning.PublicKey,
+            NameClaimType = "sub",
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    }
+
+    private Dictionary<string, string?> BuildSettings()
+    {
+        Uri rabbitUri = new(_rabbitMq.GetConnectionString());
+        string[] credentials = rabbitUri.UserInfo.Split(':');
+
+        return new Dictionary<string, string?>
+        {
+            ["ConnectionStrings:SocialDatabase"] = _postgres.GetConnectionString(),
+            ["Messaging:Host"] = rabbitUri.Host,
+            ["Messaging:Port"] = rabbitUri.Port.ToString(CultureInfo.InvariantCulture),
+            ["Messaging:Username"] = credentials[0],
+            ["Messaging:Password"] = credentials[1],
+            ["Messaging:VirtualHost"] = "/",
+            ["Outbox:PollingInterval"] = "00:00:01",
+            ["Outbox:RetryBackoffBase"] = "00:00:01",
+            ["Outbox:RetryBackoffCap"] = "00:00:01",
+            ["Jwt:Issuer"] = TestTokenSigning.Issuer,
+            ["Jwt:Audiences:0"] = TestTokenSigning.Audience
+        };
+    }
+
+    async Task IAsyncLifetime.InitializeAsync()
+    {
+        await _postgres.StartAsync();
+        await _rabbitMq.StartAsync();
+
+        using IServiceScope scope = Services.CreateScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+        await context.Database.MigrateAsync();
+    }
+
+    async Task IAsyncLifetime.DisposeAsync()
+    {
+        _tokenSigning.Dispose();
+        await _postgres.DisposeAsync();
+        await _rabbitMq.DisposeAsync();
+        await base.DisposeAsync();
+    }
+}
