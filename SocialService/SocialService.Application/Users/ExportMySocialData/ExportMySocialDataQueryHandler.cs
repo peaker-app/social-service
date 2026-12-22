@@ -1,14 +1,30 @@
 using Common.Application.Messaging;
+using Common.Application.Pagination;
 using Common.Domain.Results;
 using SocialService.Application.Abstractions;
+using SocialService.Application.Blocks.ListBlocks;
 
 namespace SocialService.Application.Users.ExportMySocialData;
 
-internal sealed class ExportMySocialDataQueryHandler(IFollowReader reader)
+internal sealed class ExportMySocialDataQueryHandler(IFollowReader followReader, IBlockReader blockReader)
     : IQueryHandler<ExportMySocialDataQuery, SocialExportResponse>
 {
+    private static readonly PageRequest Everything = new(PageRequest.MinPage, int.MaxValue);
+
     public async Task<Result<SocialExportResponse>> Handle(
         ExportMySocialDataQuery query,
-        CancellationToken cancellationToken) =>
-        await reader.ExportAsync(query.UserId, cancellationToken);
+        CancellationToken cancellationToken)
+    {
+        FollowExport follows = await followReader.ExportAsync(query.UserId, cancellationToken);
+        PagedResult<BlockListItemResponse> blocks =
+            await blockReader.ListBlocksAsync(query.UserId, Everything, cancellationToken);
+
+        return new SocialExportResponse(
+            query.UserId,
+            follows.Following,
+            follows.Followers,
+            follows.SentRequests,
+            follows.ReceivedRequests,
+            blocks.Items);
+    }
 }

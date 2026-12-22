@@ -24,6 +24,7 @@ internal sealed class ListFollowingQueryHandler(FollowListAccess access, IFollow
 
         return allowed.IsFailure
             ? Result.Failure<PagedResult<FollowListItemResponse>>(allowed.Error)
-            : await reader.ListFollowingAsync(query.OwnerId, query.Page, cancellationToken);
+            : await reader.ListFollowingAsync(
+                new FollowListRequest(query.OwnerId, query.RequesterId, query.Page), cancellationToken);
     }
 }

@@ -5,11 +5,15 @@ using Npgsql;
 
 namespace SocialService.Infrastructure.Persistence;
 
-public sealed class FollowConcurrencyInterceptor : SaveChangesInterceptor
+public sealed class PairConcurrencyInterceptor : SaveChangesInterceptor
 {
     public const string FollowPairIndex = "ux_follows_pair";
 
+    public const string BlockPairIndex = "ux_blocks_pair";
+
     private const string UniqueViolation = "23505";
+
+    private static readonly HashSet<string> PairIndexes = new(StringComparer.Ordinal) { FollowPairIndex, BlockPairIndex };
 
     public override void SaveChangesFailed(DbContextErrorEventData eventData)
     {
@@ -29,7 +33,8 @@ public sealed class FollowConcurrencyInterceptor : SaveChangesInterceptor
     {
         if (eventData.Exception is DbUpdateException { InnerException: PostgresException postgres }
             && postgres.SqlState is UniqueViolation
-            && string.Equals(postgres.ConstraintName, FollowPairIndex, StringComparison.Ordinal))
+            && postgres.ConstraintName is { } constraint
+            && PairIndexes.Contains(constraint))
         {
             throw new ConcurrencyConflictException(eventData.Exception);
         }

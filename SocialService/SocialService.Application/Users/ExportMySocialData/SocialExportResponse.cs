@@ -1,3 +1,4 @@
+using SocialService.Application.Blocks.ListBlocks;
 using SocialService.Application.Follows.ListFollowers;
 
 namespace SocialService.Application.Users.ExportMySocialData;
@@ -7,4 +8,5 @@ public sealed record SocialExportResponse(
     IReadOnlyList<FollowListItemResponse> Following,
     IReadOnlyList<FollowListItemResponse> Followers,
     IReadOnlyList<FollowListItemResponse> SentRequests,
-    IReadOnlyList<FollowListItemResponse> ReceivedRequests);
+    IReadOnlyList<FollowListItemResponse> ReceivedRequests,
+    IReadOnlyList<BlockListItemResponse> Blocks);

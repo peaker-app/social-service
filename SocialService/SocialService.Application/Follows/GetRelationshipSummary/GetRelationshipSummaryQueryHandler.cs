@@ -1,6 +1,7 @@
 using Common.Application.Messaging;
 using Common.Domain.Results;
 using SocialService.Application.Abstractions;
+using SocialService.Application.Blocks;
 using SocialService.Domain.Common;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
@@ -10,13 +11,15 @@ namespace SocialService.Application.Follows.GetRelationshipSummary;
 internal sealed class GetRelationshipSummaryQueryHandler(
     ISocialProfileRepository profileRepository,
     IFollowRepository followRepository,
-    IFollowReader reader) : IQueryHandler<GetRelationshipSummaryQuery, RelationshipSummaryResponse>
+    IFollowReader reader,
+    BlockGuard blockGuard) : IQueryHandler<GetRelationshipSummaryQuery, RelationshipSummaryResponse>
 {
     public async Task<Result<RelationshipSummaryResponse>> Handle(
         GetRelationshipSummaryQuery query,
         CancellationToken cancellationToken)
     {
-        if (await profileRepository.GetByUserIdAsync(query.OwnerId, cancellationToken) is null)
+        if (await profileRepository.GetByUserIdAsync(query.OwnerId, cancellationToken) is null
+            || await blockGuard.IsBlockedAsync(query.OwnerId, query.RequesterId, cancellationToken))
         {
             return Result.Failure<RelationshipSummaryResponse>(SocialErrors.UserNotFound);
         }

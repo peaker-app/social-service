@@ -32,7 +32,7 @@ internal sealed class FollowConfiguration : EntityConfiguration<Follow>
 
     private static void ConfigureIndexes(EntityTypeBuilder<Follow> builder)
     {
-        builder.HasIndex(follow => new { follow.FollowerId, follow.FolloweeId }, FollowConcurrencyInterceptor.FollowPairIndex)
+        builder.HasIndex(follow => new { follow.FollowerId, follow.FolloweeId }, PairConcurrencyInterceptor.FollowPairIndex)
             .IsUnique();
         builder.HasIndex(follow => new { follow.FolloweeId, follow.AcceptedAtUtc }, "ix_follows_followee_accepted")
             .IsDescending(false, true)

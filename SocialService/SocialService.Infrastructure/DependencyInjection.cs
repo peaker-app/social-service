@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SocialService.Application.Abstractions;
+using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
@@ -36,7 +37,7 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
         services.AddSingleton<AuditableEntityInterceptor>();
         services.AddSingleton<ConcurrencyConflictInterceptor>();
-        services.AddSingleton<FollowConcurrencyInterceptor>();
+        services.AddSingleton<PairConcurrencyInterceptor>();
         services.AddCommonOutbox<SocialDbContext>(configuration);
 
         services.AddSocialDbContext();
@@ -44,7 +45,10 @@ public static class DependencyInjection
         services.AddScoped<IDeletedUserRepository, DeletedUserRepository>();
         services.AddScoped<ISocialProfileRepository, SocialProfileRepository>();
         services.AddScoped<IFollowRepository, FollowRepository>();
+        services.AddScoped<IBlockRepository, BlockRepository>();
         services.AddScoped<IFollowReader, FollowReader>();
+        services.AddScoped<IBlockReader, BlockReader>();
+        services.AddScoped<IRelationshipReader, RelationshipReader>();
     }
 
     private static void AddSocialDbContext(this IServiceCollection services) =>
@@ -52,7 +56,7 @@ public static class DependencyInjection
             .UseNpgsql(ResolveConnectionString(provider))
             .AddInterceptors(
                 provider.GetRequiredService<AuditableEntityInterceptor>(),
-                provider.GetRequiredService<FollowConcurrencyInterceptor>(),
+                provider.GetRequiredService<PairConcurrencyInterceptor>(),
                 provider.GetRequiredService<OutboxInterceptor>(),
                 provider.GetRequiredService<ConcurrencyConflictInterceptor>()));
 

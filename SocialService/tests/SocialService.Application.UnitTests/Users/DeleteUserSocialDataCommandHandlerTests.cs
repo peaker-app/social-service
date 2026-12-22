@@ -3,6 +3,7 @@ using Common.Domain.Results;
 using FluentAssertions;
 using NSubstitute;
 using SocialService.Application.Users.DeleteUserSocialData;
+using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
@@ -17,6 +18,7 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly IDeletedUserRepository _repository = Substitute.For<IDeletedUserRepository>();
     private readonly ISocialProfileRepository _profiles = Substitute.For<ISocialProfileRepository>();
     private readonly IFollowRepository _follows = Substitute.For<IFollowRepository>();
+    private readonly IBlockRepository _blocks = Substitute.For<IBlockRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly DeleteUserSocialDataCommandHandler _handler;
 
@@ -25,7 +27,8 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         IDateTimeProvider clock = Substitute.For<IDateTimeProvider>();
         clock.UtcNow.Returns(Now);
         _follows.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Follow>());
-        _handler = new DeleteUserSocialDataCommandHandler(_repository, _profiles, _follows, _unitOfWork, clock);
+        _blocks.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Block>());
+        _handler = new DeleteUserSocialDataCommandHandler(_repository, _profiles, _follows, _blocks, _unitOfWork, clock);
     }
 
     [Fact]
@@ -62,6 +65,20 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
 
         _follows.Received(1).Remove(follow);
+    }
+
+    [Fact]
+    public async Task Handle_RemovesEveryBlockInvolvingTheUser()
+    {
+        Guid userId = Guid.CreateVersion7();
+        Block made = Block.Create(userId, Guid.CreateVersion7(), Now).Value;
+        Block received = Block.Create(Guid.CreateVersion7(), userId, Now).Value;
+        _blocks.ListInvolvingAsync(userId, Arg.Any<CancellationToken>()).Returns([made, received]);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        _blocks.Received(1).Remove(made);
+        _blocks.Received(1).Remove(received);
     }
 
     [Fact]

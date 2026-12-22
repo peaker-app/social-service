@@ -1,4 +1,5 @@
 using Common.Domain.Results;
+using SocialService.Application.Blocks;
 using SocialService.Domain.Common;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
@@ -7,13 +8,14 @@ namespace SocialService.Application.Follows;
 
 internal sealed class FollowListAccess(
     ISocialProfileRepository profileRepository,
-    IFollowRepository followRepository)
+    IFollowRepository followRepository,
+    BlockGuard blockGuard)
 {
     public async Task<Result> EnsureCanListAsync(Guid ownerId, Guid? requesterId, CancellationToken cancellationToken)
     {
         SocialProfile? owner = await profileRepository.GetByUserIdAsync(ownerId, cancellationToken);
 
-        if (owner is null)
+        if (owner is null || await blockGuard.IsBlockedAsync(ownerId, requesterId, cancellationToken))
         {
             return Result.Failure(SocialErrors.UserNotFound);
         }
