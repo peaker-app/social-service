@@ -11,6 +11,8 @@ using SocialService.Application.Abstractions;
 using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.Follows;
+using SocialService.Domain.Follows.Events;
+using SocialService.Infrastructure.Messaging;
 using SocialService.Domain.Profiles;
 using SocialService.Infrastructure.Messaging.Consumers;
 using SocialService.Infrastructure.Persistence;
@@ -28,6 +30,7 @@ public static class DependencyInjection
             bus.AddConsumer<UserDeletedConsumer>();
             bus.AddConsumer<ProfileUpdatedConsumer>();
         }));
+        services.AddScoped<IDomainEventHandler<FollowAcceptedDomainEvent>, FollowAcceptedDomainEventHandler>();
 
         return services;
     }

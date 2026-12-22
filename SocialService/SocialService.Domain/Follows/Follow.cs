@@ -1,5 +1,6 @@
 using Common.Domain.Abstractions;
 using Common.Domain.Results;
+using SocialService.Domain.Follows.Events;
 
 namespace SocialService.Domain.Follows;
 
@@ -59,5 +60,6 @@ public sealed class Follow : AggregateRoot
 
         Status = FollowStatus.Accepted;
         AcceptedAtUtc = acceptedAtUtc;
+        Raise(new FollowAcceptedDomainEvent(FollowerId, FolloweeId));
     }
 }

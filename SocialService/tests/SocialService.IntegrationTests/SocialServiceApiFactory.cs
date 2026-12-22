@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Headers;
 using Common.Contracts.Users;
+using Common.Infrastructure.Persistence.Outbox;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
@@ -119,6 +120,29 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             .FirstOrDefaultAsync();
     }
 
+    public async Task<int> CountFollowAcceptedOutboxMessagesAsync(Guid followerId, Guid followeeId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await FollowAcceptedMessages(context, followerId, followeeId).CountAsync();
+    }
+
+    public async Task<bool> WaitForPublishedFollowAcceptedAsync(Guid followerId, Guid followeeId)
+    {
+        for (int attempt = 0; attempt < PollAttempts; attempt++)
+        {
+            if (await CountPublishedFollowAcceptedAsync(followerId, followeeId) > 0)
+            {
+                return true;
+            }
+
+            await Task.Delay(PollInterval);
+        }
+
+        return false;
+    }
+
     public async Task PublishUserDeletedAsync(UserDeleted message)
     {
         await using AsyncServiceScope scope = Services.CreateAsyncScope();
@@ -148,6 +172,29 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
         }
 
         return false;
+    }
+
+    private async Task<int> CountPublishedFollowAcceptedAsync(Guid followerId, Guid followeeId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await FollowAcceptedMessages(context, followerId, followeeId)
+            .CountAsync(message => message.ProcessedAtUtc != null && message.Error == null);
+    }
+
+    private static IQueryable<OutboxMessage> FollowAcceptedMessages(
+        SocialDbContext context,
+        Guid followerId,
+        Guid followeeId)
+    {
+        string follower = followerId.ToString();
+        string followee = followeeId.ToString();
+
+        return context.Set<OutboxMessage>().AsNoTracking().Where(message =>
+            message.Type.Contains("FollowAcceptedDomainEvent")
+            && message.Content.Contains(follower)
+            && message.Content.Contains(followee));
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
