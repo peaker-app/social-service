@@ -3,6 +3,7 @@ using Common.Application.Messaging;
 using Common.Domain.Results;
 using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
+using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
 
@@ -13,6 +14,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
     ISocialProfileRepository profileRepository,
     IFollowRepository followRepository,
     IBlockRepository blockRepository,
+    IFeedAscentRepository feedAscentRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<DeleteUserSocialDataCommand>
 {
@@ -22,6 +24,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         await RemoveProfileAsync(command.UserId, cancellationToken);
         await RemoveFollowsAsync(command.UserId, cancellationToken);
         await RemoveBlocksAsync(command.UserId, cancellationToken);
+        await TombstoneFeedAscentsAsync(command.UserId, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -51,6 +54,14 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         foreach (Block block in await blockRepository.ListInvolvingAsync(userId, cancellationToken))
         {
             blockRepository.Remove(block);
+        }
+    }
+
+    private async Task TombstoneFeedAscentsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (FeedAscent ascent in await feedAscentRepository.ListByUserAsync(userId, cancellationToken))
+        {
+            ascent.MarkDeleted();
         }
     }
 

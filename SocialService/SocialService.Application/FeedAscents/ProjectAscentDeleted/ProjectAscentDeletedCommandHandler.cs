@@ -1,0 +1,29 @@
+using Common.Application.Abstractions;
+using Common.Application.Messaging;
+using Common.Domain.Results;
+using SocialService.Domain.FeedAscents;
+
+namespace SocialService.Application.FeedAscents.ProjectAscentDeleted;
+
+internal sealed class ProjectAscentDeletedCommandHandler(
+    IFeedAscentRepository feedAscentRepository,
+    IUnitOfWork unitOfWork) : ICommandHandler<ProjectAscentDeletedCommand>
+{
+    public async Task<Result> Handle(ProjectAscentDeletedCommand command, CancellationToken cancellationToken)
+    {
+        FeedAscent? ascent = await feedAscentRepository.GetAsync(command.AscentId, cancellationToken);
+
+        if (ascent is null)
+        {
+            feedAscentRepository.Add(FeedAscent.Tombstone(command.AscentId, command.UserId, command.OccurredAtUtc));
+        }
+        else
+        {
+            ascent.ApplyDeletion(command.OccurredAtUtc);
+        }
+
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        return Result.Success();
+    }
+}

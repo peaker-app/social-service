@@ -1,0 +1,47 @@
+using Microsoft.EntityFrameworkCore;
+using SocialService.Application.Abstractions;
+using SocialService.Application.Feed.GetFeed;
+using SocialService.Domain.FeedAscents;
+using SocialService.Domain.Follows;
+
+namespace SocialService.Infrastructure.Persistence.Repositories;
+
+internal sealed class FeedReader(SocialDbContext context) : IFeedReader
+{
+    public async Task<IReadOnlyList<FeedItemResponse>> ListAsync(FeedPageRequest request, CancellationToken cancellationToken) =>
+        await After(ListableFor(request.ViewerId), request.After)
+            .OrderByDescending(ascent => ascent.RegisteredAtUtc)
+            .ThenByDescending(ascent => ascent.Id)
+            .Take(request.Take)
+            .Select(ascent => new FeedItemResponse(
+                ascent.Id,
+                ascent.UserId,
+                ascent.PeakId,
+                ascent.PeakName!,
+                ascent.PeakAltitudeMeters ?? 0,
+                ascent.AscentDate,
+                ascent.Visibility.ToString(),
+                ascent.RegisteredAtUtc!.Value,
+                0,
+                0,
+                false))
+            .ToListAsync(cancellationToken);
+
+    private IQueryable<FeedAscent> ListableFor(Guid viewerId) =>
+        context.FeedAscents.AsNoTracking()
+            .Where(ascent => !ascent.IsDeleted
+                && ascent.ModerationStatus == FeedModerationStatus.Visible
+                && ascent.Visibility != FeedVisibility.Private
+                && ascent.RegisteredAtUtc != null
+                && ascent.PeakName != null)
+            .Where(ascent => context.Follows.Any(follow =>
+                follow.FollowerId == viewerId
+                && follow.FolloweeId == ascent.UserId
+                && follow.Status == FollowStatus.Accepted));
+
+    private static IQueryable<FeedAscent> After(IQueryable<FeedAscent> source, FeedCursor? cursor) =>
+        cursor is null
+            ? source
+            : source.Where(ascent => ascent.RegisteredAtUtc < cursor.RegisteredAtUtc
+                || (ascent.RegisteredAtUtc == cursor.RegisteredAtUtc && ascent.Id < cursor.AscentId));
+}

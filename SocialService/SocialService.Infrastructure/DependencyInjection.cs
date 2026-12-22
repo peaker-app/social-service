@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SocialService.Application.Abstractions;
 using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
+using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Follows.Events;
 using SocialService.Infrastructure.Messaging;
@@ -29,6 +30,11 @@ public static class DependencyInjection
         {
             bus.AddConsumer<UserDeletedConsumer>();
             bus.AddConsumer<ProfileUpdatedConsumer>();
+            bus.AddConsumer<AscentRegisteredConsumer>();
+            bus.AddConsumer<AscentUpdatedConsumer>();
+            bus.AddConsumer<AscentDeletedConsumer>();
+            bus.AddConsumer<PeakRenamedConsumer>();
+            bus.AddConsumer<PeakUpdatedConsumer>();
         }));
         services.AddScoped<IDomainEventHandler<FollowAcceptedDomainEvent>, FollowAcceptedDomainEventHandler>();
 
@@ -52,6 +58,8 @@ public static class DependencyInjection
         services.AddScoped<IFollowReader, FollowReader>();
         services.AddScoped<IBlockReader, BlockReader>();
         services.AddScoped<IRelationshipReader, RelationshipReader>();
+        services.AddScoped<IFeedAscentRepository, FeedAscentRepository>();
+        services.AddScoped<IFeedReader, FeedReader>();
     }
 
     private static void AddSocialDbContext(this IServiceCollection services) =>
