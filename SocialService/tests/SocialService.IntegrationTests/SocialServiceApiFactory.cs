@@ -10,6 +10,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using SocialService.Domain.Follows;
+using SocialService.Domain.Profiles;
 using SocialService.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
@@ -40,6 +42,72 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             "Bearer", _tokenSigning.CreateAccessTokenForAudience(userId, audience));
 
         return client;
+    }
+
+    public HttpClient CreateAuthenticatedClient(Guid userId) => CreateClientWithAudience(userId, TestTokenSigning.Audience);
+
+    public async Task SeedProfileAsync(Guid userId, ProfileVisibility visibility)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        context.Profiles.Add(SocialProfile.Project(userId, visibility, DateTime.UtcNow.AddMinutes(-1)));
+        await context.SaveChangesAsync();
+    }
+
+    public async Task PublishAsync<TMessage>(TMessage message)
+        where TMessage : class
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        IPublishEndpoint publishEndpoint = scope.ServiceProvider.GetRequiredService<IPublishEndpoint>();
+
+        await publishEndpoint.Publish(message);
+    }
+
+    public async Task<ProfileVisibility?> ReadProfileVisibilityAsync(Guid userId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Profiles.AsNoTracking()
+            .Where(profile => profile.Id == userId)
+            .Select(profile => (ProfileVisibility?)profile.Visibility)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<bool> WaitForProfileVisibilityAsync(Guid userId, ProfileVisibility expected)
+    {
+        for (int attempt = 0; attempt < PollAttempts; attempt++)
+        {
+            if (await ReadProfileVisibilityAsync(userId) == expected)
+            {
+                return true;
+            }
+
+            await Task.Delay(PollInterval);
+        }
+
+        return false;
+    }
+
+    public async Task<int> CountFollowsAsync(Guid followerId, Guid followeeId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Follows.AsNoTracking()
+            .CountAsync(follow => follow.FollowerId == followerId && follow.FolloweeId == followeeId);
+    }
+
+    public async Task<FollowStatus?> ReadFollowStatusAsync(Guid followerId, Guid followeeId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Follows.AsNoTracking()
+            .Where(follow => follow.FollowerId == followerId && follow.FolloweeId == followeeId)
+            .Select(follow => (FollowStatus?)follow.Status)
+            .FirstOrDefaultAsync();
     }
 
     public async Task PublishUserDeletedAsync(UserDeleted message)

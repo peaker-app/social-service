@@ -1,12 +1,14 @@
 using Common.Application.Messaging;
 using Common.Domain.Results;
+using SocialService.Application.Abstractions;
 
 namespace SocialService.Application.Users.ExportMySocialData;
 
-internal sealed class ExportMySocialDataQueryHandler : IQueryHandler<ExportMySocialDataQuery, SocialExportResponse>
+internal sealed class ExportMySocialDataQueryHandler(IFollowReader reader)
+    : IQueryHandler<ExportMySocialDataQuery, SocialExportResponse>
 {
-    public Task<Result<SocialExportResponse>> Handle(
+    public async Task<Result<SocialExportResponse>> Handle(
         ExportMySocialDataQuery query,
         CancellationToken cancellationToken) =>
-        Task.FromResult(Result.Success(new SocialExportResponse(query.UserId)));
+        await reader.ExportAsync(query.UserId, cancellationToken);
 }

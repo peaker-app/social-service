@@ -7,7 +7,10 @@ using MassTransit;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using SocialService.Application.Abstractions;
 using SocialService.Domain.DeletedUsers;
+using SocialService.Domain.Follows;
+using SocialService.Domain.Profiles;
 using SocialService.Infrastructure.Messaging.Consumers;
 using SocialService.Infrastructure.Persistence;
 using SocialService.Infrastructure.Persistence.Repositories;
@@ -20,7 +23,10 @@ public static class DependencyInjection
     {
         services.AddPersistence(configuration);
         services.AddEventBus(configuration, new EventBusRegistration("social", bus =>
-            bus.AddConsumer<UserDeletedConsumer>()));
+        {
+            bus.AddConsumer<UserDeletedConsumer>();
+            bus.AddConsumer<ProfileUpdatedConsumer>();
+        }));
 
         return services;
     }
@@ -30,11 +36,15 @@ public static class DependencyInjection
         services.AddSingleton<IDateTimeProvider, DateTimeProvider>();
         services.AddSingleton<AuditableEntityInterceptor>();
         services.AddSingleton<ConcurrencyConflictInterceptor>();
+        services.AddSingleton<FollowConcurrencyInterceptor>();
         services.AddCommonOutbox<SocialDbContext>(configuration);
 
         services.AddSocialDbContext();
         services.AddScoped<IUnitOfWork>(provider => provider.GetRequiredService<SocialDbContext>());
         services.AddScoped<IDeletedUserRepository, DeletedUserRepository>();
+        services.AddScoped<ISocialProfileRepository, SocialProfileRepository>();
+        services.AddScoped<IFollowRepository, FollowRepository>();
+        services.AddScoped<IFollowReader, FollowReader>();
     }
 
     private static void AddSocialDbContext(this IServiceCollection services) =>
@@ -42,6 +52,7 @@ public static class DependencyInjection
             .UseNpgsql(ResolveConnectionString(provider))
             .AddInterceptors(
                 provider.GetRequiredService<AuditableEntityInterceptor>(),
+                provider.GetRequiredService<FollowConcurrencyInterceptor>(),
                 provider.GetRequiredService<OutboxInterceptor>(),
                 provider.GetRequiredService<ConcurrencyConflictInterceptor>()));
 
