@@ -46,6 +46,7 @@ public sealed class ProfileUpdatedConsumerTests(SocialServiceApiFactory factory)
         await factory.WaitForProfileVisibilityAsync(owner, ProfileVisibility.Public);
 
         (await factory.ReadFollowStatusAsync(requester, owner)).Should().Be(FollowStatus.Accepted);
+        (await factory.WaitForPublishedFollowAcceptedAsync(requester, owner)).Should().BeTrue();
     }
 
     [Fact]

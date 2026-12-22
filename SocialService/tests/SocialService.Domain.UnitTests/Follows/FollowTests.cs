@@ -1,6 +1,7 @@
 using Common.Domain.Results;
 using FluentAssertions;
 using SocialService.Domain.Follows;
+using SocialService.Domain.Follows.Events;
 using SocialService.Domain.Profiles;
 using Xunit;
 
@@ -55,6 +56,44 @@ public sealed class FollowTests
         follow.Accept(Now.AddDays(1));
 
         follow.AcceptedAtUtc.Should().Be(Now);
+    }
+
+    [Fact]
+    public void Request_ToAPublicProfile_RaisesFollowAccepted()
+    {
+        Follow follow = Follow.Request(DraftTowards(ProfileVisibility.Public)).Value;
+
+        follow.DomainEvents.Should().ContainSingle().Which.Should()
+            .Be(new FollowAcceptedDomainEvent(follow.FollowerId, follow.FolloweeId));
+    }
+
+    [Fact]
+    public void Request_ToAPrivateProfile_RaisesNothingUntilAccepted()
+    {
+        Follow follow = Follow.Request(DraftTowards(ProfileVisibility.Private)).Value;
+
+        follow.DomainEvents.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Accept_APendingRequest_RaisesFollowAccepted()
+    {
+        Follow follow = Follow.Request(DraftTowards(ProfileVisibility.Private)).Value;
+
+        follow.Accept(Now.AddHours(1));
+
+        follow.DomainEvents.Should().ContainSingle().Which.Should()
+            .Be(new FollowAcceptedDomainEvent(follow.FollowerId, follow.FolloweeId));
+    }
+
+    [Fact]
+    public void Accept_AnAlreadyAcceptedFollow_RaisesNothingNew()
+    {
+        Follow follow = Follow.Request(DraftTowards(ProfileVisibility.Public)).Value;
+
+        follow.Accept(Now.AddDays(1));
+
+        follow.DomainEvents.Should().ContainSingle();
     }
 
     private static FollowDraft DraftTowards(ProfileVisibility visibility) =>

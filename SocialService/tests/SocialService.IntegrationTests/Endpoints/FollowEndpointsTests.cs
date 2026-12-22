@@ -116,6 +116,40 @@ public sealed class FollowEndpointsTests(SocialServiceApiFactory factory)
     }
 
     [Fact]
+    public async Task Follow_APublicProfile_PublishesFollowAccepted()
+    {
+        (Guid me, Guid target) = await PairAsync(ProfileVisibility.Public);
+
+        (await FollowAsync(me, target)).EnsureSuccessStatusCode();
+
+        (await factory.WaitForPublishedFollowAcceptedAsync(me, target)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Follow_APrivateProfile_PublishesNothingUntilAccepted()
+    {
+        (Guid requester, Guid owner) = await PairAsync(ProfileVisibility.Private);
+
+        (await FollowAsync(requester, owner)).EnsureSuccessStatusCode();
+
+        (await factory.CountFollowAcceptedOutboxMessagesAsync(requester, owner)).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task AcceptRequest_PublishesFollowAccepted()
+    {
+        (Guid requester, Guid owner) = await PairAsync(ProfileVisibility.Private);
+        (await FollowAsync(requester, owner)).EnsureSuccessStatusCode();
+        using HttpClient ownerClient = factory.CreateAuthenticatedClient(owner);
+
+        (await ownerClient.PostAsync(
+            new Uri($"/api/social/follow-requests/{requester}/accept", UriKind.Relative), null))
+            .EnsureSuccessStatusCode();
+
+        (await factory.WaitForPublishedFollowAcceptedAsync(requester, owner)).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task AcceptRequest_TurnsTheRequestIntoAFollow()
     {
         (Guid requester, Guid owner) = await PairAsync(ProfileVisibility.Private);
