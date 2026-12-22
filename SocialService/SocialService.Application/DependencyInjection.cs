@@ -1,3 +1,4 @@
+using SocialService.Application.Kudos.Access;
 using Common.Application.Behaviors;
 using SocialService.Application.Blocks;
 using SocialService.Application.Follows;
@@ -23,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<ActiveAccountGuard>();
         services.AddScoped<FollowListAccess>();
         services.AddScoped<BlockGuard>();
+        services.AddScoped<FeedAscentAccess>();
 
         return services;
     }

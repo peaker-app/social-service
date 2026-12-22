@@ -2,11 +2,13 @@ using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
 using SocialService.Domain.FeedAscents;
+using SocialService.Domain.Kudos;
 
 namespace SocialService.Application.FeedAscents.ProjectAscentDeleted;
 
 internal sealed class ProjectAscentDeletedCommandHandler(
     IFeedAscentRepository feedAscentRepository,
+    IKudoRepository kudoRepository,
     IUnitOfWork unitOfWork) : ICommandHandler<ProjectAscentDeletedCommand>
 {
     public async Task<Result> Handle(ProjectAscentDeletedCommand command, CancellationToken cancellationToken)
@@ -20,6 +22,11 @@ internal sealed class ProjectAscentDeletedCommandHandler(
         else
         {
             ascent.ApplyDeletion(command.OccurredAtUtc);
+        }
+
+        foreach (Kudo kudo in await kudoRepository.ListForAscentAsync(command.AscentId, cancellationToken))
+        {
+            kudoRepository.Remove(kudo);
         }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

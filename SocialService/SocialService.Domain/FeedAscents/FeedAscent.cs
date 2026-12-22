@@ -35,6 +35,10 @@ public sealed class FeedAscent : AggregateRoot
 
     public DateTime LastEventAtUtc { get; private set; }
 
+    public bool IsListable =>
+        !IsDeleted && RegisteredAtUtc is not null && PeakName is not null
+        && ModerationStatus is FeedModerationStatus.Visible;
+
     public static FeedAscent FromRegistration(FeedAscentRegistration registration)
     {
         FeedAscent ascent = FromChange(registration.Change);
@@ -96,6 +100,17 @@ public sealed class FeedAscent : AggregateRoot
     }
 
     public void MarkDeleted() => IsDeleted = true;
+
+    public bool RequiresPublicProfileFor(FeedAudience audience) =>
+        audience is FeedAudience.Stranger && Visibility is FeedVisibility.Public;
+
+    public bool IsVisibleTo(FeedAudience audience, bool ownerProfileIsPublic) => IsListable && audience switch
+    {
+        FeedAudience.Owner => true,
+        FeedAudience.Follower => Visibility is not FeedVisibility.Private,
+        FeedAudience.Stranger => Visibility is FeedVisibility.Public && ownerProfileIsPublic,
+        _ => false
+    };
 
     private void Complete(FeedAscentRegistration registration)
     {

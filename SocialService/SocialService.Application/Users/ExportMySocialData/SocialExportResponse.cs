@@ -9,4 +9,5 @@ public sealed record SocialExportResponse(
     IReadOnlyList<FollowListItemResponse> Followers,
     IReadOnlyList<FollowListItemResponse> SentRequests,
     IReadOnlyList<FollowListItemResponse> ReceivedRequests,
-    IReadOnlyList<BlockListItemResponse> Blocks);
+    IReadOnlyList<BlockListItemResponse> Blocks,
+    IReadOnlyList<GivenKudoResponse> Kudos);

@@ -283,6 +283,42 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SocialService.Domain.Kudos.Kudo", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AscentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ascent_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime>("GivenAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("given_at_utc");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "UserId" }, "ix_kudos_user");
+
+                    b.HasIndex(new[] { "AscentId", "UserId" }, "ux_kudos_pair")
+                        .IsUnique();
+
+                    b.ToTable("kudos", (string)null);
+                });
+
             modelBuilder.Entity("SocialService.Domain.Profiles.SocialProfile", b =>
                 {
                     b.Property<Guid>("Id")
