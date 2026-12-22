@@ -99,6 +99,15 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             .CountAsync(follow => follow.FollowerId == followerId && follow.FolloweeId == followeeId);
     }
 
+    public async Task<int> CountBlocksAsync(Guid blockerId, Guid blockedId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Blocks.AsNoTracking()
+            .CountAsync(block => block.BlockerId == blockerId && block.BlockedId == blockedId);
+    }
+
     public async Task<FollowStatus?> ReadFollowStatusAsync(Guid followerId, Guid followeeId)
     {
         await using AsyncServiceScope scope = Services.CreateAsyncScope();

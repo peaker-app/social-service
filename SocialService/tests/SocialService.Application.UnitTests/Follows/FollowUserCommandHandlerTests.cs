@@ -4,6 +4,7 @@ using FluentAssertions;
 using NSubstitute;
 using SocialService.Application.Follows.FollowUser;
 using SocialService.Application.Users;
+using SocialService.Domain.Blocks;
 using SocialService.Domain.Common;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.Follows;
@@ -20,6 +21,7 @@ public sealed class FollowUserCommandHandlerTests
     private readonly IDeletedUserRepository _deletedUsers = Substitute.For<IDeletedUserRepository>();
     private readonly ISocialProfileRepository _profiles = Substitute.For<ISocialProfileRepository>();
     private readonly IFollowRepository _follows = Substitute.For<IFollowRepository>();
+    private readonly IBlockRepository _blocks = Substitute.For<IBlockRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly FollowUserCommandHandler _handler;
 
@@ -28,7 +30,7 @@ public sealed class FollowUserCommandHandlerTests
         IDateTimeProvider clock = Substitute.For<IDateTimeProvider>();
         clock.UtcNow.Returns(Now);
         _handler = new FollowUserCommandHandler(
-            new ActiveAccountGuard(_deletedUsers), _profiles, _follows, _unitOfWork, clock);
+            new ActiveAccountGuard(_deletedUsers), _profiles, _blocks, _follows, _unitOfWork, clock);
     }
 
     [Fact]
@@ -49,6 +51,18 @@ public sealed class FollowUserCommandHandlerTests
         Result<FollowResultResponse> result = await Follow(followeeId);
 
         result.Value.Status.Should().Be(FollowResultResponse.Requested);
+    }
+
+    [Fact]
+    public async Task Handle_WithABlockInEitherDirection_ReturnsUserNotFoundWithoutPersisting()
+    {
+        Guid followeeId = SeedProfile(ProfileVisibility.Public);
+        _blocks.ExistsBetweenAsync(FollowerId, followeeId, Arg.Any<CancellationToken>()).Returns(true);
+
+        Result<FollowResultResponse> result = await Follow(followeeId);
+
+        result.Error.Should().Be(SocialErrors.UserNotFound);
+        _follows.DidNotReceive().Add(Arg.Any<Follow>());
     }
 
     [Fact]

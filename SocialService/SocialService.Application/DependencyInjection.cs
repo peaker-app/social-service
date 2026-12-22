@@ -1,4 +1,5 @@
 using Common.Application.Behaviors;
+using SocialService.Application.Blocks;
 using SocialService.Application.Follows;
 using SocialService.Application.Users;
 using FluentValidation;
@@ -21,6 +22,7 @@ public static class DependencyInjection
         services.AddValidatorsFromAssembly(typeof(DependencyInjection).Assembly, includeInternalTypes: true);
         services.AddScoped<ActiveAccountGuard>();
         services.AddScoped<FollowListAccess>();
+        services.AddScoped<BlockGuard>();
 
         return services;
     }

@@ -1,19 +1,16 @@
 using Common.Application.Pagination;
 using SocialService.Application.Follows.ListFollowers;
-using SocialService.Application.Users.ExportMySocialData;
 
 namespace SocialService.Application.Abstractions;
 
 public interface IFollowReader
 {
     Task<PagedResult<FollowListItemResponse>> ListFollowersAsync(
-        Guid userId,
-        PageRequest page,
+        FollowListRequest request,
         CancellationToken cancellationToken);
 
     Task<PagedResult<FollowListItemResponse>> ListFollowingAsync(
-        Guid userId,
-        PageRequest page,
+        FollowListRequest request,
         CancellationToken cancellationToken);
 
     Task<PagedResult<FollowListItemResponse>> ListIncomingRequestsAsync(
@@ -28,5 +25,5 @@ public interface IFollowReader
 
     Task<FollowCounts> CountAsync(Guid userId, CancellationToken cancellationToken);
 
-    Task<SocialExportResponse> ExportAsync(Guid userId, CancellationToken cancellationToken);
+    Task<FollowExport> ExportAsync(Guid userId, CancellationToken cancellationToken);
 }

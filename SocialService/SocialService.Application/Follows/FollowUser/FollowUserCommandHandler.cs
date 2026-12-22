@@ -2,6 +2,7 @@ using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
 using SocialService.Application.Users;
+using SocialService.Domain.Blocks;
 using SocialService.Domain.Common;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
@@ -11,6 +12,7 @@ namespace SocialService.Application.Follows.FollowUser;
 internal sealed class FollowUserCommandHandler(
     ActiveAccountGuard accountGuard,
     ISocialProfileRepository profileRepository,
+    IBlockRepository blockRepository,
     IFollowRepository followRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<FollowUserCommand, FollowResultResponse>
@@ -51,7 +53,10 @@ internal sealed class FollowUserCommandHandler(
 
         SocialProfile? followee = await profileRepository.GetByUserIdAsync(command.FolloweeId, cancellationToken);
 
-        return followee is null ? Result.Failure<SocialProfile>(SocialErrors.UserNotFound) : followee;
+        return followee is null
+            || await blockRepository.ExistsBetweenAsync(command.FollowerId, command.FolloweeId, cancellationToken)
+            ? Result.Failure<SocialProfile>(SocialErrors.UserNotFound)
+            : followee;
     }
 
     private async Task<Result> EnsureCanRequestAsync(Follow follow, CancellationToken cancellationToken)

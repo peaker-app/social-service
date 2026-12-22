@@ -10,6 +10,8 @@ public interface IFollowRepository
 
     Task<IReadOnlyList<Follow>> ListInvolvingAsync(Guid userId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Follow>> ListBetweenAsync(Guid firstUserId, Guid secondUserId, CancellationToken cancellationToken);
+
     void Add(Follow follow);
 
     void Remove(Follow follow);

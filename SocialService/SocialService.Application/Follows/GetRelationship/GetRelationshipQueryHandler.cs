@@ -1,16 +1,17 @@
 using Common.Application.Messaging;
 using Common.Domain.Results;
-using SocialService.Domain.Follows;
+using SocialService.Application.Abstractions;
 
 namespace SocialService.Application.Follows.GetRelationship;
 
-internal sealed class GetRelationshipQueryHandler(IFollowRepository followRepository)
+internal sealed class GetRelationshipQueryHandler(IRelationshipReader reader)
     : IQueryHandler<GetRelationshipQuery, RelationshipResponse>
 {
     public async Task<Result<RelationshipResponse>> Handle(GetRelationshipQuery query, CancellationToken cancellationToken)
     {
-        Follow? follow = await followRepository.GetAsync(query.ViewerId, query.OwnerId, cancellationToken);
+        IReadOnlyList<RelationshipResponse> relationships =
+            await reader.ResolveAsync(query.ViewerId, [query.OwnerId], cancellationToken);
 
-        return new RelationshipResponse(query.OwnerId, follow is { IsAccepted: true }, Blocked: false);
+        return relationships[0];
     }
 }

@@ -27,6 +27,15 @@ internal sealed class FollowRepository(SocialDbContext context) : IFollowReposit
             .Where(follow => follow.FollowerId == userId || follow.FolloweeId == userId)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<Follow>> ListBetweenAsync(
+        Guid firstUserId,
+        Guid secondUserId,
+        CancellationToken cancellationToken) =>
+        await context.Follows
+            .Where(follow => (follow.FollowerId == firstUserId && follow.FolloweeId == secondUserId)
+                || (follow.FollowerId == secondUserId && follow.FolloweeId == firstUserId))
+            .ToListAsync(cancellationToken);
+
     public void Add(Follow follow) => context.Follows.Add(follow);
 
     public void Remove(Follow follow) => context.Follows.Remove(follow);

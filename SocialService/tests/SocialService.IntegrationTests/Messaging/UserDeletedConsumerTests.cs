@@ -68,6 +68,25 @@ public sealed class UserDeletedConsumerTests(SocialServiceApiFactory factory)
     }
 
     [Fact]
+    public async Task Consume_UserDeleted_RemovesTheBlocksInBothDirections()
+    {
+        Guid userId = Guid.CreateVersion7();
+        Guid other = Guid.CreateVersion7();
+        Guid third = Guid.CreateVersion7();
+        await factory.SeedProfileAsync(userId, ProfileVisibility.Public);
+        await factory.SeedProfileAsync(other, ProfileVisibility.Public);
+        await factory.SeedProfileAsync(third, ProfileVisibility.Public);
+        (await factory.CreateAuthenticatedClient(userId).PostAsJsonAsync("/api/social/blocks", new { userId = other })).EnsureSuccessStatusCode();
+        (await factory.CreateAuthenticatedClient(third).PostAsJsonAsync("/api/social/blocks", new { userId })).EnsureSuccessStatusCode();
+
+        await factory.PublishUserDeletedAsync(NewMessage(userId));
+        await factory.WaitForTombstoneAsync(userId);
+
+        int remaining = await factory.CountBlocksAsync(userId, other) + await factory.CountBlocksAsync(third, userId);
+        remaining.Should().Be(0);
+    }
+
+    [Fact]
     public async Task Follow_AfterTheAccountWasDeleted_Returns403()
     {
         Guid userId = Guid.CreateVersion7();
