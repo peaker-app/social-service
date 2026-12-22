@@ -12,6 +12,9 @@ public static class SocialErrors
             "Social.RelationshipBatchInvalid",
             $"El lote de relaciones debe tener entre 1 y {RelationshipBatch.MaxOwners} propietarios.");
 
+    public static readonly Error AscentNotFound =
+        Error.NotFound("Social.AscentNotFound", "No existe ninguna ascensión visible con ese identificador.");
+
     public static readonly Error FeedCursorInvalid =
         Error.Validation("Feed.CursorInvalid", "El cursor del feed no es válido. Vuelve a cargar desde el principio.");
 

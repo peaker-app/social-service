@@ -156,6 +156,29 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
         return false;
     }
 
+    public async Task<int> CountKudosAsync(Guid ascentId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Kudos.AsNoTracking().CountAsync(kudo => kudo.AscentId == ascentId);
+    }
+
+    public async Task<bool> WaitForKudoCountAsync(Guid ascentId, int expected)
+    {
+        for (int attempt = 0; attempt < PollAttempts; attempt++)
+        {
+            if (await CountKudosAsync(ascentId) == expected)
+            {
+                return true;
+            }
+
+            await Task.Delay(PollInterval);
+        }
+
+        return false;
+    }
+
     public async Task ExecuteSqlAsync(string sql)
     {
         await using AsyncServiceScope scope = Services.CreateAsyncScope();

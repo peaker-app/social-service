@@ -6,7 +6,10 @@ using SocialService.Application.Blocks.ListBlocks;
 
 namespace SocialService.Application.Users.ExportMySocialData;
 
-internal sealed class ExportMySocialDataQueryHandler(IFollowReader followReader, IBlockReader blockReader)
+internal sealed class ExportMySocialDataQueryHandler(
+    IFollowReader followReader,
+    IBlockReader blockReader,
+    IKudoReader kudoReader)
     : IQueryHandler<ExportMySocialDataQuery, SocialExportResponse>
 {
     private static readonly PageRequest Everything = new(PageRequest.MinPage, int.MaxValue);
@@ -18,6 +21,7 @@ internal sealed class ExportMySocialDataQueryHandler(IFollowReader followReader,
         FollowExport follows = await followReader.ExportAsync(query.UserId, cancellationToken);
         PagedResult<BlockListItemResponse> blocks =
             await blockReader.ListBlocksAsync(query.UserId, Everything, cancellationToken);
+        IReadOnlyList<GivenKudoResponse> kudos = await kudoReader.ListGivenByAsync(query.UserId, cancellationToken);
 
         return new SocialExportResponse(
             query.UserId,
@@ -25,6 +29,7 @@ internal sealed class ExportMySocialDataQueryHandler(IFollowReader followReader,
             follows.Followers,
             follows.SentRequests,
             follows.ReceivedRequests,
-            blocks.Items);
+            blocks.Items,
+            kudos);
     }
 }

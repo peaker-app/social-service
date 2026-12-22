@@ -6,6 +6,7 @@ using SocialService.Application.Users.DeleteUserSocialData;
 using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
+using SocialService.Domain.Kudos;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
 using Xunit;
@@ -21,6 +22,7 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly IFollowRepository _follows = Substitute.For<IFollowRepository>();
     private readonly IBlockRepository _blocks = Substitute.For<IBlockRepository>();
     private readonly IFeedAscentRepository _feedAscents = Substitute.For<IFeedAscentRepository>();
+    private readonly IKudoRepository _kudos = Substitute.For<IKudoRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly DeleteUserSocialDataCommandHandler _handler;
 
@@ -31,8 +33,9 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         _follows.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Follow>());
         _blocks.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Block>());
         _feedAscents.ListByUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<FeedAscent>());
+        _kudos.ListGivenByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Kudo>());
         _handler = new DeleteUserSocialDataCommandHandler(
-            _repository, _profiles, _follows, _blocks, _feedAscents, _unitOfWork, clock);
+            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _unitOfWork, clock);
     }
 
     [Fact]

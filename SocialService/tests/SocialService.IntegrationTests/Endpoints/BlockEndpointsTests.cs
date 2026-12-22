@@ -140,7 +140,19 @@ public sealed class BlockEndpointsTests(SocialServiceApiFactory factory)
         RelationshipResponse? relationship = await factory.CreateClient()
             .GetFromJsonAsync<RelationshipResponse>(new Uri($"/internal/relationships/{me}/{other}", UriKind.Relative));
 
-        relationship.Should().Be(new RelationshipResponse(other, Follows: false, Blocked: true));
+        relationship.Should().Be(new RelationshipResponse(other, Follows: false, Blocked: true, BlockedByViewer: false));
+    }
+
+    [Fact]
+    public async Task InternalRelationship_TellsTheBlockerThatTheBlockIsTheirs()
+    {
+        (Guid me, Guid other) = await PairAsync();
+        (await BlockAsync(me, other)).EnsureSuccessStatusCode();
+
+        RelationshipResponse? relationship = await factory.CreateClient()
+            .GetFromJsonAsync<RelationshipResponse>(new Uri($"/internal/relationships/{me}/{other}", UriKind.Relative));
+
+        relationship.Should().Be(new RelationshipResponse(other, Follows: false, Blocked: true, BlockedByViewer: true));
     }
 
     [Fact]
@@ -160,9 +172,9 @@ public sealed class BlockEndpointsTests(SocialServiceApiFactory factory)
 
         relationships.Should().BeEquivalentTo(
         [
-            new RelationshipResponse(followed, Follows: true, Blocked: false),
-            new RelationshipResponse(blocker, Follows: false, Blocked: true),
-            new RelationshipResponse(stranger, Follows: false, Blocked: false)
+            new RelationshipResponse(followed, Follows: true, Blocked: false, BlockedByViewer: false),
+            new RelationshipResponse(blocker, Follows: false, Blocked: true, BlockedByViewer: false),
+            new RelationshipResponse(stranger, Follows: false, Blocked: false, BlockedByViewer: false)
         ]);
     }
 

@@ -22,9 +22,9 @@ internal sealed class FeedReader(SocialDbContext context) : IFeedReader
                 ascent.AscentDate,
                 ascent.Visibility.ToString(),
                 ascent.RegisteredAtUtc!.Value,
+                context.Kudos.Count(kudo => kudo.AscentId == ascent.Id),
                 0,
-                0,
-                false))
+                context.Kudos.Any(kudo => kudo.AscentId == ascent.Id && kudo.UserId == request.ViewerId)))
             .ToListAsync(cancellationToken);
 
     private IQueryable<FeedAscent> ListableFor(Guid viewerId) =>

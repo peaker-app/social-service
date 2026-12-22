@@ -13,12 +13,15 @@ internal sealed class RelationshipReader(SocialDbContext context) : IRelationshi
         CancellationToken cancellationToken)
     {
         HashSet<Guid> followed = await FollowedAmongAsync(viewerId, ownerIds, cancellationToken);
-        HashSet<Guid> blocked = await BlockedAmongAsync(viewerId, ownerIds, cancellationToken);
+        IReadOnlyList<BlockPair> blocks = await BlocksAmongAsync(viewerId, ownerIds, cancellationToken);
+        HashSet<Guid> blocked = [.. blocks.Select(pair => pair.OtherId)];
+        HashSet<Guid> blockedByViewer = [.. blocks.Where(pair => pair.ByViewer).Select(pair => pair.OtherId)];
 
         return [.. ownerIds.Select(ownerId => new RelationshipResponse(
             ownerId,
             followed.Contains(ownerId) && !blocked.Contains(ownerId),
-            blocked.Contains(ownerId)))];
+            blocked.Contains(ownerId),
+            blockedByViewer.Contains(ownerId)))];
     }
 
     private async Task<HashSet<Guid>> FollowedAmongAsync(
@@ -32,13 +35,17 @@ internal sealed class RelationshipReader(SocialDbContext context) : IRelationshi
             .Select(follow => follow.FolloweeId)
             .ToListAsync(cancellationToken)];
 
-    private async Task<HashSet<Guid>> BlockedAmongAsync(
+    private async Task<IReadOnlyList<BlockPair>> BlocksAmongAsync(
         Guid viewerId,
         IReadOnlyCollection<Guid> ownerIds,
         CancellationToken cancellationToken) =>
-        [.. await context.Blocks.AsNoTracking()
+        await context.Blocks.AsNoTracking()
             .Where(block => (block.BlockerId == viewerId && ownerIds.Contains(block.BlockedId))
                 || (block.BlockedId == viewerId && ownerIds.Contains(block.BlockerId)))
-            .Select(block => block.BlockerId == viewerId ? block.BlockedId : block.BlockerId)
-            .ToListAsync(cancellationToken)];
+            .Select(block => new BlockPair(
+                block.BlockerId == viewerId ? block.BlockedId : block.BlockerId,
+                block.BlockerId == viewerId))
+            .ToListAsync(cancellationToken);
+
+    private sealed record BlockPair(Guid OtherId, bool ByViewer);
 }

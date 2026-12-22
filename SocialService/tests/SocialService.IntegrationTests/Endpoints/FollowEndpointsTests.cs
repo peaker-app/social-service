@@ -286,7 +286,7 @@ public sealed class FollowEndpointsTests(SocialServiceApiFactory factory)
         RelationshipResponse? relationship = await factory.CreateClient()
             .GetFromJsonAsync<RelationshipResponse>(new Uri($"/internal/relationships/{follower}/{owner}", UriKind.Relative));
 
-        relationship.Should().Be(new RelationshipResponse(owner, Follows: true, Blocked: false));
+        relationship.Should().Be(new RelationshipResponse(owner, Follows: true, Blocked: false, BlockedByViewer: false));
     }
 
     [Fact]

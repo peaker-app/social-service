@@ -22,7 +22,7 @@ public sealed class GetRelationshipsQueryHandlerTests
     public async Task Handle_RepeatedOwners_AsksTheReaderOnceForEachDistinctOne()
     {
         Guid ownerId = Guid.CreateVersion7();
-        RelationshipResponse expected = new(ownerId, Follows: false, Blocked: true);
+        RelationshipResponse expected = new(ownerId, Follows: false, Blocked: true, BlockedByViewer: false);
         _reader.ResolveAsync(ViewerId, Arg.Any<IReadOnlyCollection<Guid>>(), Arg.Any<CancellationToken>())
             .Returns([expected]);
 

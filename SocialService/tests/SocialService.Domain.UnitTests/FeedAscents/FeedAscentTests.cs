@@ -143,6 +143,51 @@ public sealed class FeedAscentTests
         ascent.IsDeleted.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(FeedVisibility.Public, FeedAudience.Owner, false, true)]
+    [InlineData(FeedVisibility.Private, FeedAudience.Owner, false, true)]
+    [InlineData(FeedVisibility.Public, FeedAudience.Follower, false, true)]
+    [InlineData(FeedVisibility.FollowersOnly, FeedAudience.Follower, false, true)]
+    [InlineData(FeedVisibility.Private, FeedAudience.Follower, false, false)]
+    [InlineData(FeedVisibility.Public, FeedAudience.Stranger, true, true)]
+    [InlineData(FeedVisibility.Public, FeedAudience.Stranger, false, false)]
+    [InlineData(FeedVisibility.FollowersOnly, FeedAudience.Stranger, true, false)]
+    [InlineData(FeedVisibility.Public, FeedAudience.Blocked, true, false)]
+    public void IsVisibleTo_AppliesTheVisibilityTable(
+        FeedVisibility visibility,
+        FeedAudience audience,
+        bool profileIsPublic,
+        bool expected)
+    {
+        FeedAscent ascent = FeedAscent.FromRegistration(Registration(visibility, Registered));
+
+        ascent.IsVisibleTo(audience, profileIsPublic).Should().Be(expected);
+    }
+
+    [Fact]
+    public void IsVisibleTo_ATombstoneOrAPartialRow_IsNeverVisible()
+    {
+        FeedAscent tombstone = FeedAscent.Tombstone(AscentId, UserId, Registered);
+        FeedAscent partial = FeedAscent.FromChange(Change(FeedVisibility.Public, Registered));
+
+        tombstone.IsVisibleTo(FeedAudience.Owner, true).Should().BeFalse();
+        partial.IsVisibleTo(FeedAudience.Owner, true).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(FeedVisibility.Public, FeedAudience.Stranger, true)]
+    [InlineData(FeedVisibility.Public, FeedAudience.Follower, false)]
+    [InlineData(FeedVisibility.FollowersOnly, FeedAudience.Stranger, false)]
+    public void RequiresPublicProfileFor_OnlyAPublicAscentSeenByAStranger(
+        FeedVisibility visibility,
+        FeedAudience audience,
+        bool expected)
+    {
+        FeedAscent ascent = FeedAscent.FromRegistration(Registration(visibility, Registered));
+
+        ascent.RequiresPublicProfileFor(audience).Should().Be(expected);
+    }
+
     private static FeedAscentChange Change(FeedVisibility visibility, DateTime occurredAtUtc) =>
         new(AscentId, UserId, PeakId, new DateOnly(2025, 12, 21), visibility, occurredAtUtc);
 

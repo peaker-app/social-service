@@ -6,6 +6,7 @@ using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
+using SocialService.Domain.Kudos;
 using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence;
@@ -21,6 +22,8 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
     public DbSet<Block> Blocks => Set<Block>();
 
     public DbSet<FeedAscent> FeedAscents => Set<FeedAscent>();
+
+    public DbSet<Kudo> Kudos => Set<Kudo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

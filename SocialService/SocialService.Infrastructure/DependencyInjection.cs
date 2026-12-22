@@ -12,6 +12,7 @@ using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
+using SocialService.Domain.Kudos;
 using SocialService.Domain.Follows.Events;
 using SocialService.Infrastructure.Messaging;
 using SocialService.Domain.Profiles;
@@ -60,6 +61,8 @@ public static class DependencyInjection
         services.AddScoped<IRelationshipReader, RelationshipReader>();
         services.AddScoped<IFeedAscentRepository, FeedAscentRepository>();
         services.AddScoped<IFeedReader, FeedReader>();
+        services.AddScoped<IKudoRepository, KudoRepository>();
+        services.AddScoped<IKudoReader, KudoReader>();
     }
 
     private static void AddSocialDbContext(this IServiceCollection services) =>
