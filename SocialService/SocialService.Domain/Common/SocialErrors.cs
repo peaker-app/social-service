@@ -12,6 +12,12 @@ public static class SocialErrors
             "Social.RelationshipBatchInvalid",
             $"El lote de relaciones debe tener entre 1 y {RelationshipBatch.MaxOwners} propietarios.");
 
+    public static readonly Error FeedCursorInvalid =
+        Error.Validation("Feed.CursorInvalid", "El cursor del feed no es válido. Vuelve a cargar desde el principio.");
+
+    public static readonly Error FeedSizeOutOfRange =
+        Error.Validation("Feed.SizeOutOfRange", "El tamaño de página del feed debe estar entre 1 y 50.");
+
     public static readonly Error AccountDeleted =
         Error.Forbidden("Social.AccountDeleted", "La cuenta se ha dado de baja y ya no puede operar.");
 }

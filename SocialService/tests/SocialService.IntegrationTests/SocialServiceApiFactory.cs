@@ -11,6 +11,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
 using SocialService.Infrastructure.Persistence;
@@ -23,6 +24,16 @@ namespace SocialService.IntegrationTests;
 public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     private const int PollAttempts = 20;
+
+    private const string ExplainFeedSql = """
+        EXPLAIN (ANALYZE, BUFFERS)
+        SELECT a.* FROM feed_ascents a
+        WHERE NOT a.is_deleted AND a.moderation_status = 'Visible' AND a.visibility <> 'Private'
+          AND a.registered_at_utc IS NOT NULL AND a.peak_name IS NOT NULL
+          AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = @viewer AND f.followee_id = a.user_id AND f.status = 'Accepted')
+        ORDER BY a.registered_at_utc DESC, a.ascent_id DESC
+        LIMIT @limit
+        """;
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
 
@@ -118,6 +129,68 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             .Where(follow => follow.FollowerId == followerId && follow.FolloweeId == followeeId)
             .Select(follow => (FollowStatus?)follow.Status)
             .FirstOrDefaultAsync();
+    }
+
+    public async Task<FeedAscent?> ReadFeedAscentAsync(Guid ascentId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.FeedAscents.AsNoTracking().FirstOrDefaultAsync(ascent => ascent.Id == ascentId);
+    }
+
+    public async Task<bool> WaitForFeedAscentAsync(Guid ascentId, Func<FeedAscent, bool> condition)
+    {
+        for (int attempt = 0; attempt < PollAttempts; attempt++)
+        {
+            FeedAscent? ascent = await ReadFeedAscentAsync(ascentId);
+
+            if (ascent is not null && condition(ascent))
+            {
+                return true;
+            }
+
+            await Task.Delay(PollInterval);
+        }
+
+        return false;
+    }
+
+    public async Task ExecuteSqlAsync(string sql)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        await context.Database.ExecuteSqlRawAsync(sql);
+    }
+
+    public async Task<IReadOnlyList<string>> ExplainFeedAsync(Guid viewerId, int limit)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+        System.Data.Common.DbConnection connection = context.Database.GetDbConnection();
+        await connection.OpenAsync();
+        await using System.Data.Common.DbCommand command = connection.CreateCommand();
+        command.CommandText = ExplainFeedSql;
+        AddParameter(command, "viewer", viewerId);
+        AddParameter(command, "limit", limit);
+        await using System.Data.Common.DbDataReader reader = await command.ExecuteReaderAsync();
+        List<string> plan = [];
+
+        while (await reader.ReadAsync())
+        {
+            plan.Add(reader.GetString(0));
+        }
+
+        return plan;
+    }
+
+    private static void AddParameter(System.Data.Common.DbCommand command, string name, object value)
+    {
+        System.Data.Common.DbParameter parameter = command.CreateParameter();
+        parameter.ParameterName = name;
+        parameter.Value = value;
+        command.Parameters.Add(parameter);
     }
 
     public async Task<int> CountFollowAcceptedOutboxMessagesAsync(Guid followerId, Guid followeeId)

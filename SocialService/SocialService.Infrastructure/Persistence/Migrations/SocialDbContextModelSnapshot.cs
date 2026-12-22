@@ -146,6 +146,81 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                     b.ToTable("deleted_users", (string)null);
                 });
 
+            modelBuilder.Entity("SocialService.Domain.FeedAscents.FeedAscent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ascent_id");
+
+                    b.Property<DateOnly>("AscentDate")
+                        .HasColumnType("date")
+                        .HasColumnName("ascent_date");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_deleted");
+
+                    b.Property<DateTime>("LastEventAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_event_at_utc");
+
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("Visible")
+                        .HasColumnName("moderation_status");
+
+                    b.Property<int?>("PeakAltitudeMeters")
+                        .HasColumnType("integer")
+                        .HasColumnName("peak_altitude_m");
+
+                    b.Property<Guid>("PeakId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("peak_id");
+
+                    b.Property<string>("PeakName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("peak_name");
+
+                    b.Property<DateTime?>("RegisteredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registered_at_utc");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Visibility")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("visibility");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "PeakId" }, "ix_feed_ascents_peak");
+
+                    b.HasIndex(new[] { "UserId", "PeakId" }, "ix_feed_ascents_public_peak")
+                        .HasFilter("NOT is_deleted AND moderation_status = 'Visible' AND visibility = 'Public'");
+
+                    b.HasIndex(new[] { "UserId", "RegisteredAtUtc", "Id" }, "ix_feed_ascents_user_registered")
+                        .IsDescending(false, true, true)
+                        .HasFilter("NOT is_deleted AND moderation_status = 'Visible' AND visibility <> 'Private' AND registered_at_utc IS NOT NULL");
+
+                    b.ToTable("feed_ascents", (string)null);
+                });
+
             modelBuilder.Entity("SocialService.Domain.Follows.Follow", b =>
                 {
                     b.Property<Guid>("Id")

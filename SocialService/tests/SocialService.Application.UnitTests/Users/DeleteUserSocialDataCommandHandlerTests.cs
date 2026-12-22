@@ -5,6 +5,7 @@ using NSubstitute;
 using SocialService.Application.Users.DeleteUserSocialData;
 using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
+using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
 using Xunit;
@@ -19,6 +20,7 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly ISocialProfileRepository _profiles = Substitute.For<ISocialProfileRepository>();
     private readonly IFollowRepository _follows = Substitute.For<IFollowRepository>();
     private readonly IBlockRepository _blocks = Substitute.For<IBlockRepository>();
+    private readonly IFeedAscentRepository _feedAscents = Substitute.For<IFeedAscentRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly DeleteUserSocialDataCommandHandler _handler;
 
@@ -28,7 +30,9 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         clock.UtcNow.Returns(Now);
         _follows.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Follow>());
         _blocks.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Block>());
-        _handler = new DeleteUserSocialDataCommandHandler(_repository, _profiles, _follows, _blocks, _unitOfWork, clock);
+        _feedAscents.ListByUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<FeedAscent>());
+        _handler = new DeleteUserSocialDataCommandHandler(
+            _repository, _profiles, _follows, _blocks, _feedAscents, _unitOfWork, clock);
     }
 
     [Fact]
@@ -90,5 +94,18 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         await _handler.Handle(new DeleteUserSocialDataCommand(profile.Id), CancellationToken.None);
 
         _profiles.Received(1).Remove(profile);
+    }
+
+    [Fact]
+    public async Task Handle_TombstonesTheUserFeedAscents()
+    {
+        Guid userId = Guid.CreateVersion7();
+        FeedAscent ascent = FeedAscent.FromChange(new FeedAscentChange(
+            Guid.CreateVersion7(), userId, Guid.CreateVersion7(), new DateOnly(2026, 7, 1), FeedVisibility.Public, Now));
+        _feedAscents.ListByUserAsync(userId, Arg.Any<CancellationToken>()).Returns([ascent]);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        ascent.IsDeleted.Should().BeTrue();
     }
 }

@@ -4,6 +4,7 @@ using Common.Infrastructure.Persistence.Outbox;
 using Microsoft.EntityFrameworkCore;
 using SocialService.Domain.Blocks;
 using SocialService.Domain.DeletedUsers;
+using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
 
@@ -18,6 +19,8 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
     public DbSet<Follow> Follows => Set<Follow>();
 
     public DbSet<Block> Blocks => Set<Block>();
+
+    public DbSet<FeedAscent> FeedAscents => Set<FeedAscent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
