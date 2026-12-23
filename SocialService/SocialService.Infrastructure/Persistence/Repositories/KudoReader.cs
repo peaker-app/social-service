@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialService.Application.Abstractions;
 using SocialService.Application.Kudos.GetKudos;
 using SocialService.Application.Users.ExportMySocialData;
+using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence.Repositories;
 
@@ -22,6 +23,8 @@ internal sealed class KudoReader(SocialDbContext context) : IKudoReader
             .Take(request.Page.Size)
             .Select(kudo => new KudoGiverResponse(
                 context.Blocks.Any(block => block.BlockerId == kudo.UserId && block.BlockedId == request.RequesterId)
+                || context.Profiles.Any(profile =>
+                    profile.Id == kudo.UserId && profile.ModerationStatus == ProfileModerationStatus.Hidden)
                     ? null
                     : kudo.UserId,
                 kudo.GivenAtUtc))

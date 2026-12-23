@@ -2,6 +2,8 @@ using SocialService.Application.Kudos.Access;
 using Common.Application.Behaviors;
 using SocialService.Application.Blocks;
 using SocialService.Application.Follows;
+using SocialService.Application.Moderation.Access;
+using SocialService.Application.Moderation.ModerateContent;
 using SocialService.Application.Users;
 using FluentValidation;
 using MediatR;
@@ -25,6 +27,9 @@ public static class DependencyInjection
         services.AddScoped<FollowListAccess>();
         services.AddScoped<BlockGuard>();
         services.AddScoped<FeedAscentAccess>();
+        services.AddScoped<ReportTargetAccess>();
+        services.AddScoped<ModerationTargetResolver>();
+        services.AddScoped<ContentModerator>();
 
         return services;
     }

@@ -53,7 +53,7 @@ internal sealed class FollowUserCommandHandler(
 
         SocialProfile? followee = await profileRepository.GetByUserIdAsync(command.FolloweeId, cancellationToken);
 
-        return followee is null
+        return followee is null or { IsHidden: true }
             || await blockRepository.ExistsBetweenAsync(command.FollowerId, command.FolloweeId, cancellationToken)
             ? Result.Failure<SocialProfile>(SocialErrors.UserNotFound)
             : followee;

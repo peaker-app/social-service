@@ -1,6 +1,11 @@
 using System.Globalization;
 using System.Net.Http.Headers;
+using Common.Application.Abstractions;
 using Common.Contracts.Users;
+using MediatR;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SocialService.Domain.Moderation;
+using SocialService.Infrastructure.Mail;
 using Common.Infrastructure.Persistence.Outbox;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -46,6 +51,72 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
     private readonly RabbitMqContainer _rabbitMq = new RabbitMqBuilder("rabbitmq:3-management-alpine").Build();
 
     private readonly TestTokenSigning _tokenSigning = new();
+
+    public FakeNoticeMailSender MailSender { get; } = new();
+
+    public HttpClient CreateAdminClient(Guid adminId)
+    {
+        HttpClient client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue(
+            "Bearer", _tokenSigning.CreateAccessToken(adminId, [PeakerRoles.Admin]));
+
+        return client;
+    }
+
+    public async Task<TResponse> SendAsync<TResponse>(IRequest<TResponse> request)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+
+        return await scope.ServiceProvider.GetRequiredService<ISender>().Send(request);
+    }
+
+    public async Task<Report?> ReadReportAsync(Guid reportId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Reports.AsNoTracking().FirstOrDefaultAsync(report => report.Id == reportId);
+    }
+
+    public async Task<SocialProfile?> ReadProfileAsync(Guid userId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Profiles.AsNoTracking().FirstOrDefaultAsync(profile => profile.Id == userId);
+    }
+
+    public async Task<int> CountNotificationsAsync(Guid recipientId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Notifications.AsNoTracking().CountAsync(notification => notification.RecipientId == recipientId);
+    }
+
+    public async Task<bool> WaitForPublishedModerationAsync(Guid actionId)
+    {
+        string action = actionId.ToString();
+
+        for (int attempt = 0; attempt < PollAttempts; attempt++)
+        {
+            await using AsyncServiceScope scope = Services.CreateAsyncScope();
+            SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+            if (await context.Set<OutboxMessage>().AsNoTracking().AnyAsync(message =>
+                    message.Type.Contains("ContentModeratedDomainEvent")
+                    && message.Content.Contains(action)
+                    && message.ProcessedAtUtc != null
+                    && message.Error == null))
+            {
+                return true;
+            }
+
+            await Task.Delay(PollInterval);
+        }
+
+        return false;
+    }
 
     public HttpClient CreateClientWithAudience(Guid userId, string audience)
     {
@@ -301,7 +372,11 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             configuration.AddInMemoryCollection(BuildSettings()));
 
         builder.ConfigureTestServices(services =>
-            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, ConfigureTestJwtBearer));
+        {
+            services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, ConfigureTestJwtBearer);
+            services.RemoveAll<INoticeMailSender>();
+            services.AddSingleton<INoticeMailSender>(MailSender);
+        });
     }
 
     private void ConfigureTestJwtBearer(JwtBearerOptions options)

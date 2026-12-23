@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using SocialService.Application.Abstractions;
 using SocialService.Application.Follows.ListFollowers;
 using SocialService.Domain.Follows;
+using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence.Repositories;
 
@@ -15,6 +16,7 @@ internal sealed class FollowReader(SocialDbContext context) : IFollowReader
             Accepted()
                 .Where(follow => follow.FolloweeId == request.OwnerId)
                 .Where(follow => !BlockedUsersOf(request.RequesterId).Contains(follow.FollowerId))
+                .Where(follow => !HiddenProfiles().Contains(follow.FollowerId))
                 .OrderByDescending(follow => follow.AcceptedAtUtc)
                 .ThenByDescending(follow => follow.Id)
                 .Select(follow => new FollowListItemResponse(follow.FollowerId, follow.AcceptedAtUtc!.Value)),
@@ -28,6 +30,7 @@ internal sealed class FollowReader(SocialDbContext context) : IFollowReader
             Accepted()
                 .Where(follow => follow.FollowerId == request.OwnerId)
                 .Where(follow => !BlockedUsersOf(request.RequesterId).Contains(follow.FolloweeId))
+                .Where(follow => !HiddenProfiles().Contains(follow.FolloweeId))
                 .OrderByDescending(follow => follow.AcceptedAtUtc)
                 .ThenByDescending(follow => follow.Id)
                 .Select(follow => new FollowListItemResponse(follow.FolloweeId, follow.AcceptedAtUtc!.Value)),
@@ -62,8 +65,12 @@ internal sealed class FollowReader(SocialDbContext context) : IFollowReader
 
     public async Task<FollowCounts> CountAsync(Guid userId, CancellationToken cancellationToken)
     {
-        int followers = await Accepted().CountAsync(follow => follow.FolloweeId == userId, cancellationToken);
-        int following = await Accepted().CountAsync(follow => follow.FollowerId == userId, cancellationToken);
+        int followers = await Accepted()
+            .Where(follow => !HiddenProfiles().Contains(follow.FollowerId))
+            .CountAsync(follow => follow.FolloweeId == userId, cancellationToken);
+        int following = await Accepted()
+            .Where(follow => !HiddenProfiles().Contains(follow.FolloweeId))
+            .CountAsync(follow => follow.FollowerId == userId, cancellationToken);
 
         return new FollowCounts(followers, following);
     }
@@ -71,14 +78,33 @@ internal sealed class FollowReader(SocialDbContext context) : IFollowReader
     public async Task<FollowExport> ExportAsync(Guid userId, CancellationToken cancellationToken)
     {
         PageRequest everything = new(PageRequest.MinPage, int.MaxValue);
-        FollowListRequest mine = new(userId, null, everything);
 
         return new FollowExport(
-            (await ListFollowingAsync(mine, cancellationToken)).Items,
-            (await ListFollowersAsync(mine, cancellationToken)).Items,
+            await ExportFollowingAsync(userId, cancellationToken),
+            await ExportFollowersAsync(userId, cancellationToken),
             (await ListSentRequestsAsync(userId, everything, cancellationToken)).Items,
             (await ListIncomingRequestsAsync(userId, everything, cancellationToken)).Items);
     }
+
+    private async Task<IReadOnlyList<FollowListItemResponse>> ExportFollowingAsync(
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        await Accepted()
+            .Where(follow => follow.FollowerId == userId)
+            .OrderByDescending(follow => follow.AcceptedAtUtc)
+            .ThenByDescending(follow => follow.Id)
+            .Select(follow => new FollowListItemResponse(follow.FolloweeId, follow.AcceptedAtUtc!.Value))
+            .ToListAsync(cancellationToken);
+
+    private async Task<IReadOnlyList<FollowListItemResponse>> ExportFollowersAsync(
+        Guid userId,
+        CancellationToken cancellationToken) =>
+        await Accepted()
+            .Where(follow => follow.FolloweeId == userId)
+            .OrderByDescending(follow => follow.AcceptedAtUtc)
+            .ThenByDescending(follow => follow.Id)
+            .Select(follow => new FollowListItemResponse(follow.FollowerId, follow.AcceptedAtUtc!.Value))
+            .ToListAsync(cancellationToken);
 
     private IQueryable<Follow> Accepted() =>
         context.Follows.AsNoTracking().Where(follow => follow.Status == FollowStatus.Accepted);
@@ -87,6 +113,11 @@ internal sealed class FollowReader(SocialDbContext context) : IFollowReader
         context.Blocks.AsNoTracking()
             .Where(block => requesterId != null && (block.BlockerId == requesterId || block.BlockedId == requesterId))
             .Select(block => block.BlockerId == requesterId ? block.BlockedId : block.BlockerId);
+
+    private IQueryable<Guid> HiddenProfiles() =>
+        context.Profiles.AsNoTracking()
+            .Where(profile => profile.ModerationStatus == ProfileModerationStatus.Hidden)
+            .Select(profile => profile.Id);
 
     private IQueryable<Follow> Pending() =>
         context.Follows.AsNoTracking().Where(follow => follow.Status == FollowStatus.Pending);

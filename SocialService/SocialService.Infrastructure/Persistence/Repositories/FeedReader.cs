@@ -3,6 +3,7 @@ using SocialService.Application.Abstractions;
 using SocialService.Application.Feed.GetFeed;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
+using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence.Repositories;
 
@@ -37,7 +38,9 @@ internal sealed class FeedReader(SocialDbContext context) : IFeedReader
             .Where(ascent => context.Follows.Any(follow =>
                 follow.FollowerId == viewerId
                 && follow.FolloweeId == ascent.UserId
-                && follow.Status == FollowStatus.Accepted));
+                && follow.Status == FollowStatus.Accepted))
+            .Where(ascent => !context.Profiles.Any(profile =>
+                profile.Id == ascent.UserId && profile.ModerationStatus == ProfileModerationStatus.Hidden));
 
     private static IQueryable<FeedAscent> After(IQueryable<FeedAscent> source, FeedCursor? cursor) =>
         cursor is null

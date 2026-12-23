@@ -12,13 +12,18 @@ public sealed class SocialProfile : AggregateRoot
     {
         Visibility = visibility;
         LastEventAtUtc = occurredAtUtc;
+        ModerationStatus = ProfileModerationStatus.Visible;
     }
 
     public ProfileVisibility Visibility { get; private set; }
 
     public DateTime LastEventAtUtc { get; private set; }
 
+    public ProfileModerationStatus ModerationStatus { get; private set; }
+
     public bool IsPublic => Visibility is ProfileVisibility.Public;
+
+    public bool IsHidden => ModerationStatus is ProfileModerationStatus.Hidden;
 
     public static SocialProfile Project(Guid userId, ProfileVisibility visibility, DateTime occurredAtUtc) =>
         new(userId, visibility, occurredAtUtc);
@@ -36,4 +41,10 @@ public sealed class SocialProfile : AggregateRoot
 
         return becomesPublic;
     }
+
+    public bool IsVisibleTo(Guid? viewerId) => !IsHidden || viewerId == Id;
+
+    public void Hide() => ModerationStatus = ProfileModerationStatus.Hidden;
+
+    public void Restore() => ModerationStatus = ProfileModerationStatus.Visible;
 }

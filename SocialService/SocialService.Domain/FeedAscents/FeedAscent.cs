@@ -101,6 +101,10 @@ public sealed class FeedAscent : AggregateRoot
 
     public void MarkDeleted() => IsDeleted = true;
 
+    public void Hide() => ModerationStatus = FeedModerationStatus.Hidden;
+
+    public void Restore() => ModerationStatus = FeedModerationStatus.Visible;
+
     public bool RequiresPublicProfileFor(FeedAudience audience) =>
         audience is FeedAudience.Stranger && Visibility is FeedVisibility.Public;
 

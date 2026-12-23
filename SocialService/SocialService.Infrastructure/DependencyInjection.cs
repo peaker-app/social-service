@@ -14,6 +14,12 @@ using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Kudos;
 using SocialService.Domain.Follows.Events;
+using SocialService.Domain.Moderation;
+using SocialService.Domain.Moderation.Events;
+using SocialService.Domain.Notifications;
+using SocialService.Infrastructure.Mail;
+using SocialService.Infrastructure.Maintenance;
+using Microsoft.Extensions.Hosting;
 using SocialService.Infrastructure.Messaging;
 using SocialService.Domain.Profiles;
 using SocialService.Infrastructure.Messaging.Consumers;
@@ -38,6 +44,11 @@ public static class DependencyInjection
             bus.AddConsumer<PeakUpdatedConsumer>();
         }));
         services.AddScoped<IDomainEventHandler<FollowAcceptedDomainEvent>, FollowAcceptedDomainEventHandler>();
+        services.AddScoped<IDomainEventHandler<ContentModeratedDomainEvent>, ContentModeratedDomainEventHandler>();
+        services.AddScoped<IDomainEventHandler<NoticeReceivedDomainEvent>, NoticeReceivedDomainEventHandler>();
+        services.AddScoped<IDomainEventHandler<NoticeResolvedDomainEvent>, NoticeResolvedDomainEventHandler>();
+        services.AddModerationMail(configuration);
+        services.AddDataRetention(configuration);
 
         return services;
     }
@@ -63,6 +74,45 @@ public static class DependencyInjection
         services.AddScoped<IFeedReader, FeedReader>();
         services.AddScoped<IKudoRepository, KudoRepository>();
         services.AddScoped<IKudoReader, KudoReader>();
+        services.AddScoped<IReportRepository, ReportRepository>();
+        services.AddScoped<IReportReader, ReportReader>();
+        services.AddScoped<IModerationActionRepository, ModerationActionRepository>();
+        services.AddScoped<IModerationActionReader, ModerationActionReader>();
+        services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<INotificationReader, NotificationReader>();
+    }
+
+    private static void AddModerationMail(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<ModerationMailOptions>()
+            .Bind(configuration.GetSection(ModerationMailOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(
+                options => options.HasValidReplyTo,
+                $"'{ModerationMailOptions.SectionName}:{nameof(ModerationMailOptions.ReplyToAddress)}' no es una dirección de correo.")
+            .ValidateOnStart();
+        services.AddOptions<SmtpOptions>()
+            .Bind(configuration.GetSection(SmtpOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate<IHostEnvironment>(
+                (options, environment) => environment.IsDevelopment() || options.IsEncrypted,
+                $"'{SmtpOptions.SectionName}:{nameof(SmtpOptions.Security)}' debe ser StartTls o SslOnConnect fuera " +
+                "de Development: los correos de avisos (RF-MOD-02) llevan datos del notificante.")
+            .Validate<IHostEnvironment>(
+                (options, environment) => environment.IsDevelopment() || options.HasCredentials,
+                $"'{SmtpOptions.SectionName}:{nameof(SmtpOptions.Username)}' y " +
+                $"'{SmtpOptions.SectionName}:{nameof(SmtpOptions.Password)}' son obligatorios fuera de Development: " +
+                "el relay SMTP rechaza los envíos sin autenticar.")
+            .ValidateOnStart();
+
+        services.AddScoped<SmtpMailer>();
+        services.AddScoped<INoticeMailSender, SmtpNoticeMailSender>();
+    }
+
+    private static void AddDataRetention(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<DataRetentionOptions>(configuration.GetSection(DataRetentionOptions.SectionName));
+        services.AddHostedService<SocialRetentionSweeper>();
     }
 
     private static void AddSocialDbContext(this IServiceCollection services) =>

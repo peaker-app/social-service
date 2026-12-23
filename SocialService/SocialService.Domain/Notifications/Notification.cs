@@ -1,0 +1,38 @@
+using Common.Domain.Abstractions;
+
+namespace SocialService.Domain.Notifications;
+
+public sealed class Notification : AggregateRoot
+{
+    private Notification()
+    {
+    }
+
+    private Notification(Guid id, Guid recipientId, NotificationType type) : base(id)
+    {
+        RecipientId = recipientId;
+        Type = type;
+    }
+
+    public Guid RecipientId { get; private set; }
+
+    public NotificationType Type { get; private set; }
+
+    public Guid? ActorId { get; private set; }
+
+    public NotificationSubjectType SubjectType { get; private set; }
+
+    public Guid SubjectId { get; private set; }
+
+    public string Payload { get; private set; } = "{}";
+
+    public DateTime? ReadAtUtc { get; private set; }
+
+    public static Notification ModerationDecision(Guid recipientId, Guid actionId, string payload) =>
+        new(Guid.CreateVersion7(), recipientId, NotificationType.ModerationDecision)
+        {
+            SubjectType = NotificationSubjectType.ModerationAction,
+            SubjectId = actionId,
+            Payload = payload
+        };
+}

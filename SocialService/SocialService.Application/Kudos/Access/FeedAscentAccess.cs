@@ -26,13 +26,17 @@ internal sealed class FeedAscentAccess(
         }
 
         FeedAudience audience = await AudienceAsync(ascent.UserId, viewerId, cancellationToken);
-        bool profileIsPublic = ascent.RequiresPublicProfileFor(audience)
-            && await IsProfilePublicAsync(ascent.UserId, cancellationToken);
+        SocialProfile? owner = audience is FeedAudience.Owner
+            ? null
+            : await profileRepository.GetByUserIdAsync(ascent.UserId, cancellationToken);
 
-        return ascent.IsVisibleTo(audience, profileIsPublic)
+        return audience is FeedAudience.Owner || IsVisibleThroughOwner(ascent, audience, owner)
             ? ascent
             : Result.Failure<FeedAscent>(SocialErrors.AscentNotFound);
     }
+
+    private static bool IsVisibleThroughOwner(FeedAscent ascent, FeedAudience audience, SocialProfile? owner) =>
+        owner is { IsHidden: false } && ascent.IsVisibleTo(audience, owner.IsPublic);
 
     private async Task<FeedAudience> AudienceAsync(Guid ownerId, Guid? viewerId, CancellationToken cancellationToken)
     {
@@ -55,7 +59,4 @@ internal sealed class FeedAscentAccess(
 
         return follow is { IsAccepted: true } ? FeedAudience.Follower : FeedAudience.Stranger;
     }
-
-    private async Task<bool> IsProfilePublicAsync(Guid ownerId, CancellationToken cancellationToken) =>
-        (await profileRepository.GetByUserIdAsync(ownerId, cancellationToken))?.IsPublic == true;
 }

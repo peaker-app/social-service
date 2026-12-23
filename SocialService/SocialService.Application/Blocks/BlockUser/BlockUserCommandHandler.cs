@@ -42,7 +42,7 @@ internal sealed class BlockUserCommandHandler(
             return active;
         }
 
-        if (await profileRepository.GetByUserIdAsync(command.BlockedId, cancellationToken) is null)
+        if (await profileRepository.GetByUserIdAsync(command.BlockedId, cancellationToken) is null or { IsHidden: true })
         {
             return Result.Failure(SocialErrors.UserNotFound);
         }

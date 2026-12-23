@@ -15,7 +15,7 @@ internal sealed class FollowListAccess(
     {
         SocialProfile? owner = await profileRepository.GetByUserIdAsync(ownerId, cancellationToken);
 
-        if (owner is null || await blockGuard.IsBlockedAsync(ownerId, requesterId, cancellationToken))
+        if (owner is null || !owner.IsVisibleTo(requesterId) || await blockGuard.IsBlockedAsync(ownerId, requesterId, cancellationToken))
         {
             return Result.Failure(SocialErrors.UserNotFound);
         }
