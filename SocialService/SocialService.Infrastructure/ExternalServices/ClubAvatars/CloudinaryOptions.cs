@@ -19,4 +19,7 @@ public sealed class CloudinaryOptions
 
     [Required]
     public string Folder { get; init; } = "peaker/dev/club-avatars";
+
+    public bool HasValidAuthTokenKey =>
+        AuthTokenKey.Length == 0 || (AuthTokenKey.Length % 2 == 0 && AuthTokenKey.All(char.IsAsciiHexDigit));
 }
