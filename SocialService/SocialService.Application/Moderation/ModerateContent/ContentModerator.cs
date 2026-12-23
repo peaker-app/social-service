@@ -2,6 +2,7 @@ using Common.Application.Abstractions;
 using Common.Domain.Results;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Notifications;
+using SocialService.Domain.Common;
 
 namespace SocialService.Application.Moderation.ModerateContent;
 
@@ -83,7 +84,7 @@ internal sealed class ContentModerator(
 
     private ModerationActionDraft ToDraft(ModerationOrder order, ModeratedContent content, Report? report)
     {
-        ReportReason reason = ModerationCatalog.Parse<ReportReason>(order.Request.Reason);
+        ReportReason reason = EnumCatalog.Parse<ReportReason>(order.Request.Reason);
 
         return new ModerationActionDraft(
             content.Target, content.OwnerId, reason, order.Request.Statement ?? string.Empty,
@@ -92,7 +93,7 @@ internal sealed class ContentModerator(
 
     private static ModerationTarget ToTarget(ModerationRequest request, Report? report)
     {
-        ModerationTargetType type = ModerationCatalog.Parse<ModerationTargetType>(request.TargetType);
+        ModerationTargetType type = EnumCatalog.Parse<ModerationTargetType>(request.TargetType);
         Guid? ascentId = type is ModerationTargetType.Photo ? request.AscentId ?? report?.TargetAscentId : null;
 
         return new ModerationTarget(type, request.TargetId, ascentId);

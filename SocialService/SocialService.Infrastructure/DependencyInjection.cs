@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SocialService.Application.Abstractions;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
@@ -77,6 +78,8 @@ public static class DependencyInjection
         services.AddScoped<IKudoReader, KudoReader>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<ICommentReader, CommentReader>();
+        services.AddScoped<IClubRepository, ClubRepository>();
+        services.AddScoped<IClubReader, ClubReader>();
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IReportReader, ReportReader>();
         services.AddScoped<IModerationActionRepository, ModerationActionRepository>();

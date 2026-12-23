@@ -3,6 +3,7 @@ using Common.Application.Pagination;
 using Common.Domain.Results;
 using SocialService.Application.Abstractions;
 using SocialService.Domain.Moderation;
+using SocialService.Domain.Common;
 
 namespace SocialService.Application.Moderation.ListReports;
 
@@ -24,7 +25,7 @@ internal sealed class ListReportsQueryHandler(IReportReader reportReader)
 
         if (query.Status is not null)
         {
-            if (!ModerationCatalog.TryParse(query.Status, out ReportStatus parsed))
+            if (!EnumCatalog.TryParse(query.Status, out ReportStatus parsed))
             {
                 return Result.Failure<PagedResult<ReportListItemResponse>>(ModerationErrors.StatusInvalid);
             }

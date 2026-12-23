@@ -2,6 +2,7 @@ using Common.Application.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
+using SocialService.Infrastructure.Persistence.Configurations;
 
 namespace SocialService.Infrastructure.Persistence;
 
@@ -15,7 +16,16 @@ public sealed class PairConcurrencyInterceptor : SaveChangesInterceptor
 
     private const string UniqueViolation = "23505";
 
-    private static readonly HashSet<string> PairIndexes = new(StringComparer.Ordinal) { FollowPairIndex, BlockPairIndex, ReportPairIndex };
+    private static readonly HashSet<string> PairIndexes = new(StringComparer.Ordinal)
+    {
+        FollowPairIndex,
+        BlockPairIndex,
+        ReportPairIndex,
+        ClubMembershipConfiguration.PairIndex,
+        ClubMembershipConfiguration.OwnerIndex,
+        ClubConfiguration.SlugIndex,
+        ClubConfiguration.FoldedNameIndex
+    };
 
     public override void SaveChangesFailed(DbContextErrorEventData eventData)
     {

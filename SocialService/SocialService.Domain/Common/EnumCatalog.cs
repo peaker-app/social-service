@@ -1,6 +1,6 @@
-namespace SocialService.Domain.Moderation;
+namespace SocialService.Domain.Common;
 
-public static class ModerationCatalog
+public static class EnumCatalog
 {
     public static bool TryParse<TEnum>(string? value, out TEnum parsed)
         where TEnum : struct, Enum

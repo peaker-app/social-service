@@ -2,6 +2,7 @@ using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
 using SocialService.Domain.Moderation;
+using SocialService.Domain.Common;
 
 namespace SocialService.Application.Moderation.SubmitNotice;
 
@@ -14,7 +15,7 @@ internal sealed class SubmitNoticeCommandHandler(IReportRepository reportReposit
             command.Name!,
             command.Email!,
             command.ContentUrl!,
-            ModerationCatalog.Parse<ReportReason>(command.Reason),
+            EnumCatalog.Parse<ReportReason>(command.Reason),
             command.Explanation!,
             command.Locale));
 

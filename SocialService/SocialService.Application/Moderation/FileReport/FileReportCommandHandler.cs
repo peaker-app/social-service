@@ -4,6 +4,7 @@ using Common.Domain.Results;
 using SocialService.Application.Moderation.Access;
 using SocialService.Application.Users;
 using SocialService.Domain.Moderation;
+using SocialService.Domain.Common;
 
 namespace SocialService.Application.Moderation.FileReport;
 
@@ -60,7 +61,7 @@ internal sealed class FileReportCommandHandler(
         Guid ownerId,
         CancellationToken cancellationToken)
     {
-        ReportReason reason = ModerationCatalog.Parse<ReportReason>(command.Input.Reason);
+        ReportReason reason = EnumCatalog.Parse<ReportReason>(command.Input.Reason);
         Result<Report> report = Report.FromUser(
             new UserReportDraft(command.ReporterId, target, ownerId, reason, command.Input.Details));
 
@@ -77,7 +78,7 @@ internal sealed class FileReportCommandHandler(
 
     private static ModerationTarget ToTarget(ReportInput input)
     {
-        ModerationTargetType type = ModerationCatalog.Parse<ModerationTargetType>(input.TargetType);
+        ModerationTargetType type = EnumCatalog.Parse<ModerationTargetType>(input.TargetType);
 
         return new ModerationTarget(type, input.TargetId, type is ModerationTargetType.Photo ? input.AscentId : null);
     }
