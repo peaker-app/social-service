@@ -123,6 +123,53 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SocialService.Domain.Comments.Comment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AscentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ascent_id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("body");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime?>("EditedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("edited_at_utc");
+
+                    b.Property<string>("ModerationStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("moderation_status");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "AscentId", "CreatedAtUtc", "Id" }, "ix_comments_ascent");
+
+                    b.HasIndex(new[] { "AuthorId" }, "ix_comments_author");
+
+                    b.ToTable("comments", (string)null);
+                });
+
             modelBuilder.Entity("SocialService.Domain.DeletedUsers.DeletedUser", b =>
                 {
                     b.Property<Guid>("Id")

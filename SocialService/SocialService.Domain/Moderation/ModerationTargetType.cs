@@ -4,5 +4,6 @@ public enum ModerationTargetType
 {
     Ascent = 0,
     Photo = 1,
-    Profile = 2
+    Profile = 2,
+    Comment = 3
 }

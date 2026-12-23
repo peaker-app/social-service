@@ -11,6 +11,7 @@ internal sealed class ExportMySocialDataQueryHandler(
     IFollowReader followReader,
     IBlockReader blockReader,
     IKudoReader kudoReader,
+    ICommentReader commentReader,
     IReportReader reportReader,
     INotificationReader notificationReader)
     : IQueryHandler<ExportMySocialDataQuery, SocialExportResponse>
@@ -25,6 +26,7 @@ internal sealed class ExportMySocialDataQueryHandler(
         PagedResult<BlockListItemResponse> blocks =
             await blockReader.ListBlocksAsync(query.UserId, Everything, cancellationToken);
         IReadOnlyList<GivenKudoResponse> kudos = await kudoReader.ListGivenByAsync(query.UserId, cancellationToken);
+        IReadOnlyList<WrittenCommentResponse> comments = await commentReader.ListWrittenByAsync(query.UserId, cancellationToken);
         IReadOnlyList<FiledReportResponse> reports = await reportReader.ListFiledByAsync(query.UserId, cancellationToken);
         IReadOnlyList<NotificationResponse> decisions =
             await notificationReader.ListAllAsync(query.UserId, cancellationToken);
@@ -37,6 +39,7 @@ internal sealed class ExportMySocialDataQueryHandler(
             follows.ReceivedRequests,
             blocks.Items,
             kudos,
+            comments,
             reports,
             decisions);
     }

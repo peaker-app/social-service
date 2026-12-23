@@ -4,6 +4,7 @@ using FluentAssertions;
 using NSubstitute;
 using SocialService.Application.Users.DeleteUserSocialData;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Kudos;
@@ -25,6 +26,7 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly IBlockRepository _blocks = Substitute.For<IBlockRepository>();
     private readonly IFeedAscentRepository _feedAscents = Substitute.For<IFeedAscentRepository>();
     private readonly IKudoRepository _kudos = Substitute.For<IKudoRepository>();
+    private readonly ICommentRepository _comments = Substitute.For<ICommentRepository>();
     private readonly IReportRepository _reports = Substitute.For<IReportRepository>();
     private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
@@ -38,11 +40,12 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         _blocks.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Block>());
         _feedAscents.ListByUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<FeedAscent>());
         _kudos.ListGivenByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Kudo>());
+        _comments.ListWrittenByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Comment>());
         _reports.ListFiledByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Report>());
         _notifications.ListForRecipientAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<Notification>());
         _handler = new DeleteUserSocialDataCommandHandler(
-            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _reports, _notifications, _unitOfWork, clock);
+            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _reports, _notifications, _unitOfWork, clock);
     }
 
     [Fact]
@@ -143,5 +146,17 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
 
         _notifications.Received(1).Remove(notification);
+    }
+
+    [Fact]
+    public async Task Handle_RemovesEveryCommentTheUserWrote()
+    {
+        Guid userId = Guid.CreateVersion7();
+        Comment written = Comment.Write(new CommentDraft(Guid.CreateVersion7(), userId, "Buena vía")).Value;
+        _comments.ListWrittenByAsync(userId, Arg.Any<CancellationToken>()).Returns([written]);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        _comments.Received(1).Remove(written);
     }
 }

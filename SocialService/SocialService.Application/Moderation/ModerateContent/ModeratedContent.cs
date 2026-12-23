@@ -1,21 +1,17 @@
-using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Moderation;
-using SocialService.Domain.Profiles;
 
 namespace SocialService.Application.Moderation.ModerateContent;
 
-internal sealed record ModeratedContent(ModerationTarget Target, Guid OwnerId, FeedAscent? Ascent, SocialProfile? Profile)
+internal sealed record ModeratedContent(ModerationTarget Target, Guid OwnerId, IModeratable? Subject)
 {
     public void Apply(ModerationActionType action)
     {
         if (action is ModerationActionType.Hide)
         {
-            Ascent?.Hide();
-            Profile?.Hide();
+            Subject?.Hide();
             return;
         }
 
-        Ascent?.Restore();
-        Profile?.Restore();
+        Subject?.Restore();
     }
 }

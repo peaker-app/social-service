@@ -1,8 +1,9 @@
 using Common.Domain.Abstractions;
+using SocialService.Domain.Moderation;
 
 namespace SocialService.Domain.Profiles;
 
-public sealed class SocialProfile : AggregateRoot
+public sealed class SocialProfile : AggregateRoot, IModeratable
 {
     private SocialProfile()
     {

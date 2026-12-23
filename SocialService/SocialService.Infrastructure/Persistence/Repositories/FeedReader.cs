@@ -1,6 +1,8 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using SocialService.Application.Abstractions;
 using SocialService.Application.Feed.GetFeed;
+using SocialService.Domain.Comments;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
@@ -9,8 +11,11 @@ namespace SocialService.Infrastructure.Persistence.Repositories;
 
 internal sealed class FeedReader(SocialDbContext context) : IFeedReader
 {
-    public async Task<IReadOnlyList<FeedItemResponse>> ListAsync(FeedPageRequest request, CancellationToken cancellationToken) =>
-        await After(ListableFor(request.ViewerId), request.After)
+    public async Task<IReadOnlyList<FeedItemResponse>> ListAsync(FeedPageRequest request, CancellationToken cancellationToken)
+    {
+        Expression<Func<Comment, bool>> shown = CommentVisibility.ShownTo(context, request.ViewerId);
+
+        return await After(ListableFor(request.ViewerId), request.After)
             .OrderByDescending(ascent => ascent.RegisteredAtUtc)
             .ThenByDescending(ascent => ascent.Id)
             .Take(request.Take)
@@ -24,9 +29,10 @@ internal sealed class FeedReader(SocialDbContext context) : IFeedReader
                 ascent.Visibility.ToString(),
                 ascent.RegisteredAtUtc!.Value,
                 context.Kudos.Count(kudo => kudo.AscentId == ascent.Id),
-                0,
+                context.Comments.Where(comment => comment.AscentId == ascent.Id).Count(shown),
                 context.Kudos.Any(kudo => kudo.AscentId == ascent.Id && kudo.UserId == request.ViewerId)))
             .ToListAsync(cancellationToken);
+    }
 
     private IQueryable<FeedAscent> ListableFor(Guid viewerId) =>
         context.FeedAscents.AsNoTracking()

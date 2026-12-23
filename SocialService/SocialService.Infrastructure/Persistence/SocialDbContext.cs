@@ -3,6 +3,7 @@ using Common.Infrastructure.Persistence.Idempotency;
 using Common.Infrastructure.Persistence.Outbox;
 using Microsoft.EntityFrameworkCore;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
@@ -26,6 +27,8 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
     public DbSet<FeedAscent> FeedAscents => Set<FeedAscent>();
 
     public DbSet<Kudo> Kudos => Set<Kudo>();
+
+    public DbSet<Comment> Comments => Set<Comment>();
 
     public DbSet<Report> Reports => Set<Report>();
 

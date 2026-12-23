@@ -1,8 +1,9 @@
 using Common.Domain.Abstractions;
+using SocialService.Domain.Moderation;
 
 namespace SocialService.Domain.FeedAscents;
 
-public sealed class FeedAscent : AggregateRoot
+public sealed class FeedAscent : AggregateRoot, IModeratable
 {
     private FeedAscent()
     {

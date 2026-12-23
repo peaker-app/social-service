@@ -2,6 +2,7 @@ using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
@@ -19,6 +20,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
     IBlockRepository blockRepository,
     IFeedAscentRepository feedAscentRepository,
     IKudoRepository kudoRepository,
+    ICommentRepository commentRepository,
     IReportRepository reportRepository,
     INotificationRepository notificationRepository,
     IUnitOfWork unitOfWork,
@@ -32,6 +34,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         await RemoveBlocksAsync(command.UserId, cancellationToken);
         await TombstoneFeedAscentsAsync(command.UserId, cancellationToken);
         await RemoveGivenKudosAsync(command.UserId, cancellationToken);
+        await RemoveWrittenCommentsAsync(command.UserId, cancellationToken);
         await ForgetReporterAsync(command.UserId, cancellationToken);
         await RemoveNotificationsAsync(command.UserId, cancellationToken);
 
@@ -71,6 +74,14 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         foreach (Kudo kudo in await kudoRepository.ListGivenByAsync(userId, cancellationToken))
         {
             kudoRepository.Remove(kudo);
+        }
+    }
+
+    private async Task RemoveWrittenCommentsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (Comment comment in await commentRepository.ListWrittenByAsync(userId, cancellationToken))
+        {
+            commentRepository.Remove(comment);
         }
     }
 
