@@ -1,6 +1,7 @@
 using SocialService.Application.Kudos.Access;
 using Common.Application.Behaviors;
 using SocialService.Application.Blocks;
+using SocialService.Application.Clubs;
 using SocialService.Application.Follows;
 using SocialService.Application.Moderation.Access;
 using SocialService.Application.Moderation.ModerateContent;
@@ -27,6 +28,9 @@ public static class DependencyInjection
         services.AddScoped<FollowListAccess>();
         services.AddScoped<BlockGuard>();
         services.AddScoped<FeedAscentAccess>();
+        services.AddScoped<ClubNameGuard>();
+        services.AddScoped<ClubChangeRunner>();
+        services.AddScoped<ClubBlockGuard>();
         services.AddScoped<ReportTargetAccess>();
         services.AddScoped<ModerationTargetResolver>();
         services.AddScoped<ContentModerator>();

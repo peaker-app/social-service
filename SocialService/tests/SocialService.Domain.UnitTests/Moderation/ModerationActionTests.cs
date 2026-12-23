@@ -6,6 +6,7 @@ using SocialService.Domain.Moderation.Events;
 using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
 using Xunit;
+using SocialService.Domain.Common;
 
 namespace SocialService.Domain.UnitTests.Moderation;
 
@@ -121,15 +122,15 @@ public sealed class ModerationActionTests
     [InlineData("spam", false)]
     [InlineData("3", false)]
     [InlineData(null, false)]
-    public void ModerationCatalog_AcceptsOnlyExactNames(string? value, bool expected)
+    public void EnumCatalog_AcceptsOnlyExactNames(string? value, bool expected)
     {
-        ModerationCatalog.IsDefined<ReportReason>(value).Should().Be(expected);
+        EnumCatalog.IsDefined<ReportReason>(value).Should().Be(expected);
     }
 
     [Fact]
-    public void ModerationCatalog_ParseOfAnUnknownName_Throws()
+    public void EnumCatalog_ParseOfAnUnknownName_Throws()
     {
-        Action parse = () => ModerationCatalog.Parse<ReportReason>("Nope");
+        Action parse = () => EnumCatalog.Parse<ReportReason>("Nope");
 
         parse.Should().Throw<ArgumentException>();
     }

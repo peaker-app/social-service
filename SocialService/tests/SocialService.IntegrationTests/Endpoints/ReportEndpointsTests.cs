@@ -126,7 +126,7 @@ public sealed class ReportEndpointsTests(SocialServiceApiFactory factory)
 
     [Theory]
     [InlineData("Photo", "Spam")]
-    [InlineData("Club", "Spam")]
+    [InlineData("Peak", "Spam")]
     [InlineData("Profile", "Rude")]
     public async Task File_WithAnInvalidBody_Returns400(string targetType, string reason)
     {

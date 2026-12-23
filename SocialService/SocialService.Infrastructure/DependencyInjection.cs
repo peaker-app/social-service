@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SocialService.Application.Abstractions;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
@@ -26,6 +27,11 @@ using SocialService.Domain.Profiles;
 using SocialService.Infrastructure.Messaging.Consumers;
 using SocialService.Infrastructure.Persistence;
 using SocialService.Infrastructure.Persistence.Repositories;
+using Common.Application.Images;
+using Common.Infrastructure.Observability;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using SocialService.Domain.Clubs.Events;
+using SocialService.Infrastructure.ExternalServices.ClubAvatars;
 
 namespace SocialService.Infrastructure;
 
@@ -48,6 +54,9 @@ public static class DependencyInjection
         services.AddScoped<IDomainEventHandler<ContentModeratedDomainEvent>, ContentModeratedDomainEventHandler>();
         services.AddScoped<IDomainEventHandler<NoticeReceivedDomainEvent>, NoticeReceivedDomainEventHandler>();
         services.AddScoped<IDomainEventHandler<NoticeResolvedDomainEvent>, NoticeResolvedDomainEventHandler>();
+        services.AddScoped<IDomainEventHandler<ClubAvatarStoredDomainEvent>, ClubAvatarStoredDomainEventHandler>();
+        services.AddScoped<IDomainEventHandler<ClubAvatarReplacedDomainEvent>, ClubAvatarReplacedDomainEventHandler>();
+        services.AddClubAvatars(configuration);
         services.AddModerationMail(configuration);
         services.AddDataRetention(configuration);
 
@@ -77,6 +86,8 @@ public static class DependencyInjection
         services.AddScoped<IKudoReader, KudoReader>();
         services.AddScoped<ICommentRepository, CommentRepository>();
         services.AddScoped<ICommentReader, CommentReader>();
+        services.AddScoped<IClubRepository, ClubRepository>();
+        services.AddScoped<IClubReader, ClubReader>();
         services.AddScoped<IReportRepository, ReportRepository>();
         services.AddScoped<IReportReader, ReportReader>();
         services.AddScoped<IModerationActionRepository, ModerationActionRepository>();
@@ -110,6 +121,23 @@ public static class DependencyInjection
 
         services.AddScoped<SmtpMailer>();
         services.AddScoped<INoticeMailSender, SmtpNoticeMailSender>();
+    }
+
+    private static void AddClubAvatars(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<CloudinaryOptions>()
+            .Bind(configuration.GetSection(CloudinaryOptions.SectionName))
+            .ValidateDataAnnotations()
+            .Validate(options => options.HasValidAuthTokenKey, "Cloudinary:AuthTokenKey debe estar vacía o ser hexadecimal.")
+            .ValidateOnStart();
+        services.Configure<ClubAvatarSweepOptions>(configuration.GetSection(ClubAvatarSweepOptions.SectionName));
+        services.AddSingleton<CloudinaryFactory>();
+        services.TryAddSingleton<CompensationMetrics>();
+        services.TryAddSingleton<IImageValidator, ImageValidator>();
+        services.AddSingleton<IClubAvatarUrlSigner, CloudinaryClubAvatarUrlSigner>();
+        services.AddScoped<IClubAvatarStorage, CloudinaryClubAvatarStorage>();
+        services.AddScoped<IClubAvatarInventory, CloudinaryClubAvatarInventory>();
+        services.AddHostedService<OrphanedClubAvatarSweeper>();
     }
 
     private static void AddDataRetention(this IServiceCollection services, IConfiguration configuration)

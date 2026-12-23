@@ -3,6 +3,7 @@ using Common.Infrastructure.Persistence.Idempotency;
 using Common.Infrastructure.Persistence.Outbox;
 using Microsoft.EntityFrameworkCore;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
@@ -30,6 +31,8 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
 
     public DbSet<Comment> Comments => Set<Comment>();
 
+    public DbSet<Club> Clubs => Set<Club>();
+
     public DbSet<Report> Reports => Set<Report>();
 
     public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
@@ -38,6 +41,7 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasPostgresExtension("unaccent");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(SocialDbContext).Assembly);
         modelBuilder.ApplyConfiguration(new OutboxMessageConfiguration());
         modelBuilder.ApplyConfiguration(new ProcessedMessageConfiguration());

@@ -1,5 +1,6 @@
 using FluentValidation;
 using SocialService.Domain.Moderation;
+using SocialService.Domain.Common;
 
 namespace SocialService.Application.Moderation.FileReport;
 
@@ -9,7 +10,7 @@ internal sealed class FileReportCommandValidator : AbstractValidator<FileReportC
     {
         RuleFor(command => command.ReporterId).NotEmpty();
         RuleFor(command => command.Input.TargetType)
-            .Must(ModerationCatalog.IsDefined<ModerationTargetType>)
+            .Must(EnumCatalog.IsDefined<ModerationTargetType>)
             .OverridePropertyName("targetType")
             .WithMessage("El tipo de contenido no es denunciable.");
         RuleFor(command => command.Input.TargetId).NotEmpty().OverridePropertyName("targetId");
@@ -19,7 +20,7 @@ internal sealed class FileReportCommandValidator : AbstractValidator<FileReportC
             .OverridePropertyName("ascentId")
             .WithMessage("Para denunciar una foto hay que indicar su ascensión.");
         RuleFor(command => command.Input.Reason)
-            .Must(ModerationCatalog.IsDefined<ReportReason>)
+            .Must(EnumCatalog.IsDefined<ReportReason>)
             .OverridePropertyName("reason")
             .WithMessage("El motivo no está en el catálogo.");
         RuleFor(command => command.Input.Details)

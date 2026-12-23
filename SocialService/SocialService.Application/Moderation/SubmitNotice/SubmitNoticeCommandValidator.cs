@@ -1,5 +1,6 @@
 using FluentValidation;
 using SocialService.Domain.Moderation;
+using SocialService.Domain.Common;
 
 namespace SocialService.Application.Moderation.SubmitNotice;
 
@@ -21,7 +22,7 @@ internal sealed class SubmitNoticeCommandValidator : AbstractValidator<SubmitNot
             .OverridePropertyName("contentUrl")
             .WithMessage("Indica la dirección web del contenido.");
         RuleFor(command => command.Reason)
-            .Must(ModerationCatalog.IsDefined<ReportReason>)
+            .Must(EnumCatalog.IsDefined<ReportReason>)
             .OverridePropertyName("reason")
             .WithMessage("El motivo no está en el catálogo.");
         RuleFor(command => command.Explanation)

@@ -23,6 +23,7 @@ using SocialService.Infrastructure.Persistence;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 using Xunit;
+using SocialService.Application.Abstractions;
 
 namespace SocialService.IntegrationTests;
 
@@ -53,6 +54,8 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
     private readonly TestTokenSigning _tokenSigning = new();
 
     public FakeNoticeMailSender MailSender { get; } = new();
+
+    public FakeClubAvatarStorage ClubAvatarStorage { get; } = new();
 
     public HttpClient CreateAdminClient(Guid adminId)
     {
@@ -274,6 +277,17 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
         return false;
     }
 
+    public async Task<string?> ReadClubAvatarAsync(Guid clubId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Clubs.AsNoTracking()
+            .Where(club => club.Id == clubId)
+            .Select(club => club.AvatarPublicId)
+            .SingleOrDefaultAsync();
+    }
+
     public async Task ExecuteSqlAsync(string sql)
     {
         await using AsyncServiceScope scope = Services.CreateAsyncScope();
@@ -400,6 +414,8 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             services.Configure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, ConfigureTestJwtBearer);
             services.RemoveAll<INoticeMailSender>();
             services.AddSingleton<INoticeMailSender>(MailSender);
+            services.RemoveAll<IClubAvatarStorage>();
+            services.AddSingleton<IClubAvatarStorage>(ClubAvatarStorage);
         });
     }
 
@@ -438,6 +454,11 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             ["Outbox:PollingInterval"] = "00:00:01",
             ["Outbox:RetryBackoffBase"] = "00:00:01",
             ["Outbox:RetryBackoffCap"] = "00:00:01",
+            ["Cloudinary:CloudName"] = "test",
+            ["Cloudinary:ApiKey"] = "test",
+            ["Cloudinary:ApiSecret"] = "test",
+            ["Cloudinary:AuthTokenKey"] = "00112233445566778899aabbccddeeff",
+            ["ClubAvatarSweep:Enabled"] = "false",
             ["Jwt:Issuer"] = TestTokenSigning.Issuer,
             ["Jwt:Audiences:0"] = TestTokenSigning.Audience
         };

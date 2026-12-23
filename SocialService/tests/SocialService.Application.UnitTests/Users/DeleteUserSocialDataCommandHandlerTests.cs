@@ -4,6 +4,7 @@ using FluentAssertions;
 using NSubstitute;
 using SocialService.Application.Users.DeleteUserSocialData;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
@@ -27,6 +28,7 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly IFeedAscentRepository _feedAscents = Substitute.For<IFeedAscentRepository>();
     private readonly IKudoRepository _kudos = Substitute.For<IKudoRepository>();
     private readonly ICommentRepository _comments = Substitute.For<ICommentRepository>();
+    private readonly IClubRepository _clubs = Substitute.For<IClubRepository>();
     private readonly IReportRepository _reports = Substitute.For<IReportRepository>();
     private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
@@ -41,11 +43,12 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         _feedAscents.ListByUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<FeedAscent>());
         _kudos.ListGivenByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Kudo>());
         _comments.ListWrittenByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Comment>());
+        _clubs.ListWithMembershipOfAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Club>());
         _reports.ListFiledByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Report>());
         _notifications.ListForRecipientAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<Notification>());
         _handler = new DeleteUserSocialDataCommandHandler(
-            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _reports, _notifications, _unitOfWork, clock);
+            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _clubs, _reports, _notifications, _unitOfWork, clock);
     }
 
     [Fact]
