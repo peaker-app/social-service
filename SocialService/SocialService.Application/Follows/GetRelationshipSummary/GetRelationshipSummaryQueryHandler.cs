@@ -18,7 +18,9 @@ internal sealed class GetRelationshipSummaryQueryHandler(
         GetRelationshipSummaryQuery query,
         CancellationToken cancellationToken)
     {
-        if (await profileRepository.GetByUserIdAsync(query.OwnerId, cancellationToken) is null
+        SocialProfile? owner = await profileRepository.GetByUserIdAsync(query.OwnerId, cancellationToken);
+
+        if (owner is null || !owner.IsVisibleTo(query.RequesterId)
             || await blockGuard.IsBlockedAsync(query.OwnerId, query.RequesterId, cancellationToken))
         {
             return Result.Failure<RelationshipSummaryResponse>(SocialErrors.UserNotFound);

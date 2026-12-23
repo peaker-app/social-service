@@ -21,6 +21,13 @@ internal sealed class SocialProfileConfiguration : EntityConfiguration<SocialPro
             .HasConversion<string>()
             .IsRequired();
 
+        builder.Property(profile => profile.ModerationStatus)
+            .HasColumnName("moderation_status")
+            .HasMaxLength(20)
+            .HasConversion<string>()
+            .HasDefaultValue(ProfileModerationStatus.Visible)
+            .IsRequired();
+
         builder.Property(profile => profile.LastEventAtUtc).HasColumnName("last_event_at_utc").IsRequired();
     }
 }

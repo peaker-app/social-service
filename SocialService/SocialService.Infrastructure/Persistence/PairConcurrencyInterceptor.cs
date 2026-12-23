@@ -11,9 +11,11 @@ public sealed class PairConcurrencyInterceptor : SaveChangesInterceptor
 
     public const string BlockPairIndex = "ux_blocks_pair";
 
+    public const string ReportPairIndex = "ux_reports_reporter_target";
+
     private const string UniqueViolation = "23505";
 
-    private static readonly HashSet<string> PairIndexes = new(StringComparer.Ordinal) { FollowPairIndex, BlockPairIndex };
+    private static readonly HashSet<string> PairIndexes = new(StringComparer.Ordinal) { FollowPairIndex, BlockPairIndex, ReportPairIndex };
 
     public override void SaveChangesFailed(DbContextErrorEventData eventData)
     {

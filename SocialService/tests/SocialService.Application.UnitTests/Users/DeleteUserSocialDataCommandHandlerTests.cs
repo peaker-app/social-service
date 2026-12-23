@@ -8,6 +8,8 @@ using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Kudos;
 using SocialService.Domain.Follows;
+using SocialService.Domain.Moderation;
+using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
 using Xunit;
 
@@ -23,6 +25,8 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly IBlockRepository _blocks = Substitute.For<IBlockRepository>();
     private readonly IFeedAscentRepository _feedAscents = Substitute.For<IFeedAscentRepository>();
     private readonly IKudoRepository _kudos = Substitute.For<IKudoRepository>();
+    private readonly IReportRepository _reports = Substitute.For<IReportRepository>();
+    private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly DeleteUserSocialDataCommandHandler _handler;
 
@@ -34,8 +38,11 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         _blocks.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Block>());
         _feedAscents.ListByUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<FeedAscent>());
         _kudos.ListGivenByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Kudo>());
+        _reports.ListFiledByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Report>());
+        _notifications.ListForRecipientAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns(Array.Empty<Notification>());
         _handler = new DeleteUserSocialDataCommandHandler(
-            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _unitOfWork, clock);
+            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _reports, _notifications, _unitOfWork, clock);
     }
 
     [Fact]
@@ -110,5 +117,31 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
 
         ascent.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_ForgetsTheReporterButKeepsTheReport()
+    {
+        Guid userId = Guid.CreateVersion7();
+        Report report = Report.FromUser(new UserReportDraft(
+            userId, new ModerationTarget(ModerationTargetType.Profile, Guid.CreateVersion7()), Guid.CreateVersion7(),
+            ReportReason.Spam, null)).Value;
+        _reports.ListFiledByAsync(userId, Arg.Any<CancellationToken>()).Returns([report]);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        report.ReporterId.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_RemovesTheNotificationsOfTheUser()
+    {
+        Guid userId = Guid.CreateVersion7();
+        Notification notification = Notification.ModerationDecision(userId, Guid.CreateVersion7(), "{}");
+        _notifications.ListForRecipientAsync(userId, Arg.Any<CancellationToken>()).Returns([notification]);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        _notifications.Received(1).Remove(notification);
     }
 }

@@ -7,6 +7,8 @@ using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Kudos;
+using SocialService.Domain.Moderation;
+using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence;
@@ -24,6 +26,12 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
     public DbSet<FeedAscent> FeedAscents => Set<FeedAscent>();
 
     public DbSet<Kudo> Kudos => Set<Kudo>();
+
+    public DbSet<Report> Reports => Set<Report>();
+
+    public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
+
+    public DbSet<Notification> Notifications => Set<Notification>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

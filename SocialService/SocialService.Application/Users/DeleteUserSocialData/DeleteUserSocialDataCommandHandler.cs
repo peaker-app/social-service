@@ -6,6 +6,8 @@ using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Kudos;
+using SocialService.Domain.Moderation;
+using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
 
 namespace SocialService.Application.Users.DeleteUserSocialData;
@@ -17,6 +19,8 @@ internal sealed class DeleteUserSocialDataCommandHandler(
     IBlockRepository blockRepository,
     IFeedAscentRepository feedAscentRepository,
     IKudoRepository kudoRepository,
+    IReportRepository reportRepository,
+    INotificationRepository notificationRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<DeleteUserSocialDataCommand>
 {
@@ -28,6 +32,8 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         await RemoveBlocksAsync(command.UserId, cancellationToken);
         await TombstoneFeedAscentsAsync(command.UserId, cancellationToken);
         await RemoveGivenKudosAsync(command.UserId, cancellationToken);
+        await ForgetReporterAsync(command.UserId, cancellationToken);
+        await RemoveNotificationsAsync(command.UserId, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -81,6 +87,22 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         foreach (Follow follow in await followRepository.ListInvolvingAsync(userId, cancellationToken))
         {
             followRepository.Remove(follow);
+        }
+    }
+
+    private async Task ForgetReporterAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (Report report in await reportRepository.ListFiledByAsync(userId, cancellationToken))
+        {
+            report.ForgetReporter();
+        }
+    }
+
+    private async Task RemoveNotificationsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (Notification notification in await notificationRepository.ListForRecipientAsync(userId, cancellationToken))
+        {
+            notificationRepository.Remove(notification);
         }
     }
 }
