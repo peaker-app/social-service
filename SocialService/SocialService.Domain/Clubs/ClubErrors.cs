@@ -25,6 +25,27 @@ public static class ClubErrors
     public static readonly Error SlugTaken =
         Error.Conflict("Club.SlugTaken", "Ya existe un club con esa dirección.");
 
+    public static readonly Error RoleInvalid =
+        Error.Validation("Club.RoleInvalid", "El rol solo puede ser Admin o Member; la propiedad se transfiere aparte.");
+
+    public static readonly Error MemberNotFound =
+        Error.NotFound("Club.MemberNotFound", "No hay ningún miembro del club que puedas gestionar con ese identificador.");
+
+    public static readonly Error RequestNotFound =
+        Error.NotFound("Club.RequestNotFound", "No hay ninguna solicitud pendiente de ese montañero.");
+
+    public static readonly Error InvitationNotFound =
+        Error.NotFound("Club.InvitationNotFound", "No tienes ninguna invitación pendiente de ese club.");
+
+    public static readonly Error AlreadyMember =
+        Error.Conflict("Club.AlreadyMember", "Ya eres miembro de este club o tienes una solicitud o invitación pendiente.");
+
+    public static readonly Error OwnerCannotLeave =
+        Error.Conflict("Club.OwnerCannotLeave", "El owner no puede abandonar el club sin transferir antes la propiedad.");
+
+    public static readonly Error JoinNotAllowed =
+        Error.Forbidden("Club.JoinNotAllowed", "No puedes unirte a este club.");
+
     public static readonly Error OwnedLimitReached =
         Error.Conflict("Club.OwnedLimitReached", $"Has alcanzado el máximo de {Club.MaxCreatedPerUser} clubes creados.");
 }

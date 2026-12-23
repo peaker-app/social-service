@@ -28,5 +28,11 @@ internal sealed class ClubRepository(SocialDbContext context) : IClubRepository
     public Task<bool> SlugTakenAsync(string slug, Guid? exceptClubId, CancellationToken cancellationToken) =>
         context.Clubs.AnyAsync(club => club.Id != exceptClubId && club.Slug == slug, cancellationToken);
 
+    public async Task<IReadOnlyList<Club>> ListWithMembershipOfAsync(Guid userId, CancellationToken cancellationToken) =>
+        await context.Clubs
+            .Include(club => club.Memberships)
+            .Where(club => club.Memberships.Any(membership => membership.UserId == userId))
+            .ToListAsync(cancellationToken);
+
     public void Remove(Club club) => context.Clubs.Remove(club);
 }

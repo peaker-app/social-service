@@ -1,4 +1,5 @@
 using Common.Domain.Results;
+using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Moderation;
@@ -9,7 +10,8 @@ namespace SocialService.Application.Moderation.ModerateContent;
 internal sealed class ModerationTargetResolver(
     IFeedAscentRepository feedAscentRepository,
     ISocialProfileRepository profileRepository,
-    ICommentRepository commentRepository)
+    ICommentRepository commentRepository,
+    IClubRepository clubRepository)
 {
     public Task<Result<ModeratedContent>> ResolveAsync(ModerationTarget target, CancellationToken cancellationToken) =>
         target.Type switch
@@ -17,6 +19,7 @@ internal sealed class ModerationTargetResolver(
             ModerationTargetType.Ascent => AscentAsync(target, cancellationToken),
             ModerationTargetType.Photo => PhotoAsync(target, cancellationToken),
             ModerationTargetType.Comment => CommentAsync(target, cancellationToken),
+            ModerationTargetType.Club => ClubAsync(target, cancellationToken),
             _ => ProfileAsync(target, cancellationToken)
         };
 
@@ -56,6 +59,15 @@ internal sealed class ModerationTargetResolver(
         return comment is null
             ? Result.Failure<ModeratedContent>(ModerationErrors.TargetNotFound)
             : new ModeratedContent(target with { AscentId = comment.AscentId }, comment.AuthorId, comment);
+    }
+
+    private async Task<Result<ModeratedContent>> ClubAsync(ModerationTarget target, CancellationToken cancellationToken)
+    {
+        Club? club = await clubRepository.GetAsync(target.Id, cancellationToken);
+
+        return club?.OwnerId is { } ownerId
+            ? new ModeratedContent(target, ownerId, club)
+            : Result.Failure<ModeratedContent>(ModerationErrors.TargetNotFound);
     }
 
     private async Task<FeedAscent?> ExistingAscentAsync(Guid ascentId, CancellationToken cancellationToken)

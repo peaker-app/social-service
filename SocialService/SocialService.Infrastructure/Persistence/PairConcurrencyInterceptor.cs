@@ -1,5 +1,4 @@
 using Common.Application.Exceptions;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Npgsql;
 using SocialService.Infrastructure.Persistence.Configurations;
@@ -15,6 +14,8 @@ public sealed class PairConcurrencyInterceptor : SaveChangesInterceptor
     public const string ReportPairIndex = "ux_reports_reporter_target";
 
     private const string UniqueViolation = "23505";
+
+    private const string ExclusionViolation = "23P01";
 
     private static readonly HashSet<string> PairIndexes = new(StringComparer.Ordinal)
     {
@@ -43,9 +44,10 @@ public sealed class PairConcurrencyInterceptor : SaveChangesInterceptor
 
     private static void TranslatePairClash(DbContextErrorEventData eventData)
     {
-        if (eventData.Exception is DbUpdateException { InnerException: PostgresException postgres }
-            && postgres.SqlState is UniqueViolation
-            && postgres.ConstraintName is { } constraint
+        PostgresException? postgres = eventData.Exception as PostgresException
+            ?? eventData.Exception.InnerException as PostgresException;
+
+        if (postgres is { SqlState: UniqueViolation or ExclusionViolation, ConstraintName: { } constraint }
             && PairIndexes.Contains(constraint))
         {
             throw new ConcurrencyConflictException(eventData.Exception);

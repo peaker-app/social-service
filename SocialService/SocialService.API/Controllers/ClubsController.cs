@@ -10,6 +10,7 @@ using SocialService.API.Requests;
 using SocialService.Application.Clubs;
 using SocialService.Application.Clubs.DeleteClub;
 using SocialService.Application.Clubs.GetClub;
+using SocialService.Application.Clubs.GetMyClubs;
 
 namespace SocialService.API.Controllers;
 
@@ -64,6 +65,17 @@ public sealed class ClubsController(ISender sender, IUserContext userContext) : 
     public async Task<IActionResult> Search([FromQuery] ClubSearchQueryRequest request, CancellationToken cancellationToken)
     {
         Result<PagedResult<ClubCardResponse>> result = await sender.Send(request.ToQuery(), cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpGet("mine")]
+    [Authorize]
+    [ProducesResponseType(typeof(MyClubsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Mine(CancellationToken cancellationToken)
+    {
+        Result<MyClubsResponse> result = await sender.Send(new GetMyClubsQuery(userContext.UserId), cancellationToken);
 
         return result.ToActionResult();
     }

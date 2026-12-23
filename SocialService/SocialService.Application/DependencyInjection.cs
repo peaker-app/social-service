@@ -29,6 +29,8 @@ public static class DependencyInjection
         services.AddScoped<BlockGuard>();
         services.AddScoped<FeedAscentAccess>();
         services.AddScoped<ClubNameGuard>();
+        services.AddScoped<ClubChangeRunner>();
+        services.AddScoped<ClubBlockGuard>();
         services.AddScoped<ReportTargetAccess>();
         services.AddScoped<ModerationTargetResolver>();
         services.AddScoped<ContentModerator>();

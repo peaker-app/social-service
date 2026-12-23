@@ -149,5 +149,5 @@ public sealed class ClubHandlerTests
         new(new ActiveAccountGuard(_deletedUsers), _clubs, new ClubNameGuard(_clubs), _unitOfWork, _clock);
 
     private UpdateClubCommandHandler UpdateHandler() =>
-        new(new ActiveAccountGuard(_deletedUsers), _clubs, new ClubNameGuard(_clubs), _unitOfWork);
+        new(new ActiveAccountGuard(_deletedUsers), _clubs, new ClubNameGuard(_clubs), _unitOfWork, _clock);
 }

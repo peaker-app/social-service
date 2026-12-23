@@ -6,6 +6,8 @@ public interface IBlockRepository
 
     Task<bool> ExistsBetweenAsync(Guid firstUserId, Guid secondUserId, CancellationToken cancellationToken);
 
+    Task<bool> AnyBlockedByAsync(IReadOnlyCollection<Guid> blockerIds, Guid blockedId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<Block>> ListInvolvingAsync(Guid userId, CancellationToken cancellationToken);
 
     void Add(Block block);

@@ -14,5 +14,7 @@ public interface IClubRepository
 
     Task<bool> SlugTakenAsync(string slug, Guid? exceptClubId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Club>> ListWithMembershipOfAsync(Guid userId, CancellationToken cancellationToken);
+
     void Remove(Club club);
 }

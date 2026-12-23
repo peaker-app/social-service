@@ -229,10 +229,6 @@ namespace SocialService.Infrastructure.Persistence.Migrations
 
                     b.HasIndex(new[] { "UserId" }, "ix_club_memberships_user");
 
-                    b.HasIndex(new[] { "ClubId" }, "ux_club_memberships_owner")
-                        .IsUnique()
-                        .HasFilter("role = 'Owner'");
-
                     b.HasIndex(new[] { "ClubId", "UserId" }, "ux_club_memberships_pair")
                         .IsUnique();
 

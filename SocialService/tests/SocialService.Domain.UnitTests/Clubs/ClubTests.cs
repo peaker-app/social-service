@@ -92,7 +92,7 @@ public sealed class ClubTests
         Club club = Created(Draft("Montañeros"));
         ClubDraft change = new("Cumbres del Norte", "cumbres-norte", "Salidas los domingos", ClubVisibility.Private, ClubJoinPolicy.Request);
 
-        Result result = club.Edit(change, Creator);
+        Result result = club.Edit(change, Creator, Now);
 
         result.IsSuccess.Should().BeTrue();
         club.Should().BeEquivalentTo(new
@@ -110,7 +110,7 @@ public sealed class ClubTests
     {
         Club club = Created(Draft("Montañeros"));
 
-        club.Edit(Draft("Otro nombre"), Creator);
+        club.Edit(Draft("Otro nombre"), Creator, Now);
 
         club.Slug.Should().Be("montaneros");
         club.Name.Should().Be("Otro nombre");
@@ -121,7 +121,7 @@ public sealed class ClubTests
     {
         Club club = Created(Draft("Montañeros"));
 
-        club.Edit(Draft("Robado"), Guid.CreateVersion7()).Error.Should().Be(ClubErrors.NotFound);
+        club.Edit(Draft("Robado"), Guid.CreateVersion7(), Now).Error.Should().Be(ClubErrors.NotFound);
         club.Name.Should().Be("Montañeros");
     }
 
@@ -130,7 +130,7 @@ public sealed class ClubTests
     {
         Club club = Created(Draft("Montañeros"));
 
-        club.Edit(Draft("x"), Creator).Error.Should().Be(ClubErrors.NameInvalid);
+        club.Edit(Draft("x"), Creator, Now).Error.Should().Be(ClubErrors.NameInvalid);
         club.Name.Should().Be("Montañeros");
     }
 

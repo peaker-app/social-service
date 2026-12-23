@@ -13,5 +13,6 @@ public sealed record SocialExportResponse(
     IReadOnlyList<BlockListItemResponse> Blocks,
     IReadOnlyList<GivenKudoResponse> Kudos,
     IReadOnlyList<WrittenCommentResponse> Comments,
+    IReadOnlyList<ClubMembershipExportResponse> ClubMemberships,
     IReadOnlyList<FiledReportResponse> Reports,
     IReadOnlyList<NotificationResponse> ModerationDecisions);

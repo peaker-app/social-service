@@ -1,6 +1,7 @@
 using Common.Domain.Results;
 using SocialService.Application.Blocks;
 using SocialService.Application.Kudos.Access;
+using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Moderation;
@@ -12,6 +13,7 @@ internal sealed class ReportTargetAccess(
     FeedAscentAccess ascentAccess,
     ISocialProfileRepository profileRepository,
     ICommentRepository commentRepository,
+    IClubRepository clubRepository,
     BlockGuard blockGuard)
 {
     public Task<Result<Guid>> ResolveOwnerAsync(ModerationTarget target, Guid reporterId, CancellationToken cancellationToken) =>
@@ -22,6 +24,7 @@ internal sealed class ReportTargetAccess(
                 OwnerOfAscentAsync(ascentId, reporterId, cancellationToken),
             ModerationTargetType.Profile => OwnerOfProfileAsync(target.Id, reporterId, cancellationToken),
             ModerationTargetType.Comment => AuthorOfCommentAsync(target.Id, reporterId, cancellationToken),
+            ModerationTargetType.Club => OwnerOfClubAsync(target.Id, reporterId, cancellationToken),
             _ => Task.FromResult(Result.Failure<Guid>(ReportErrors.TargetNotFound))
         };
 
@@ -46,6 +49,15 @@ internal sealed class ReportTargetAccess(
 
         return ascentOwner.IsSuccess && !await blockGuard.IsBlockedAsync(comment.AuthorId, ascentOwner.Value, cancellationToken)
             ? comment.AuthorId
+            : Result.Failure<Guid>(ReportErrors.TargetNotFound);
+    }
+
+    private async Task<Result<Guid>> OwnerOfClubAsync(Guid clubId, Guid reporterId, CancellationToken cancellationToken)
+    {
+        Club? club = await clubRepository.GetAsync(clubId, cancellationToken);
+
+        return club?.OwnerId is { } ownerId && club.IsVisibleTo(reporterId)
+            ? ownerId
             : Result.Failure<Guid>(ReportErrors.TargetNotFound);
     }
 

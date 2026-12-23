@@ -27,10 +27,18 @@ public sealed class ClubMembership : Entity
     public bool IsActive => Status is ClubMembershipStatus.Active;
 
     internal static ClubMembership Owner(Guid clubId, Guid userId, DateTime joinedAtUtc) =>
-        new(Guid.CreateVersion7(), clubId, userId)
-        {
-            Role = ClubRole.Owner,
-            Status = ClubMembershipStatus.Active,
-            JoinedAtUtc = joinedAtUtc
-        };
+        Pending(clubId, userId, ClubMembershipStatus.Active, ClubRole.Owner).ActivatedAt(joinedAtUtc);
+
+    internal static ClubMembership Pending(Guid clubId, Guid userId, ClubMembershipStatus status, ClubRole role = ClubRole.Member) =>
+        new(Guid.CreateVersion7(), clubId, userId) { Role = role, Status = status };
+
+    internal ClubMembership ActivatedAt(DateTime joinedAtUtc)
+    {
+        Status = ClubMembershipStatus.Active;
+        JoinedAtUtc = joinedAtUtc;
+
+        return this;
+    }
+
+    internal void ChangeRole(ClubRole role) => Role = role;
 }

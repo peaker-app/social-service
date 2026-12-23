@@ -10,7 +10,8 @@ internal sealed class UpdateClubCommandHandler(
     ActiveAccountGuard accountGuard,
     IClubRepository clubRepository,
     ClubNameGuard nameGuard,
-    IUnitOfWork unitOfWork) : ICommandHandler<UpdateClubCommand>
+    IUnitOfWork unitOfWork,
+    IDateTimeProvider dateTimeProvider) : ICommandHandler<UpdateClubCommand>
 {
     public async Task<Result> Handle(UpdateClubCommand command, CancellationToken cancellationToken)
     {
@@ -24,7 +25,7 @@ internal sealed class UpdateClubCommandHandler(
         Club? club = await clubRepository.GetAsync(command.ClubId, cancellationToken);
         Result edited = club is null || !club.IsVisibleTo(command.EditorId)
             ? Result.Failure(ClubErrors.NotFound)
-            : club.Edit(command.Input.ToDraft(), command.EditorId);
+            : club.Edit(command.Input.ToDraft(), command.EditorId, dateTimeProvider.UtcNow);
         Result free = edited.IsSuccess ? await nameGuard.EnsureFreeAsync(club!, club!.Id, cancellationToken) : edited;
 
         if (free.IsSuccess)
