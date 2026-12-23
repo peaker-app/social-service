@@ -1,6 +1,7 @@
 using Common.Domain.Results;
 using SocialService.Application.Blocks;
 using SocialService.Application.Kudos.Access;
+using SocialService.Domain.Comments;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Profiles;
@@ -10,6 +11,7 @@ namespace SocialService.Application.Moderation.Access;
 internal sealed class ReportTargetAccess(
     FeedAscentAccess ascentAccess,
     ISocialProfileRepository profileRepository,
+    ICommentRepository commentRepository,
     BlockGuard blockGuard)
 {
     public Task<Result<Guid>> ResolveOwnerAsync(ModerationTarget target, Guid reporterId, CancellationToken cancellationToken) =>
@@ -19,6 +21,7 @@ internal sealed class ReportTargetAccess(
             ModerationTargetType.Photo when target.AscentId is { } ascentId =>
                 OwnerOfAscentAsync(ascentId, reporterId, cancellationToken),
             ModerationTargetType.Profile => OwnerOfProfileAsync(target.Id, reporterId, cancellationToken),
+            ModerationTargetType.Comment => AuthorOfCommentAsync(target.Id, reporterId, cancellationToken),
             _ => Task.FromResult(Result.Failure<Guid>(ReportErrors.TargetNotFound))
         };
 
@@ -27,6 +30,23 @@ internal sealed class ReportTargetAccess(
         Result<FeedAscent> ascent = await ascentAccess.EnsureVisibleAsync(ascentId, reporterId, cancellationToken);
 
         return ascent.IsSuccess ? ascent.Value.UserId : Result.Failure<Guid>(ReportErrors.TargetNotFound);
+    }
+
+    private async Task<Result<Guid>> AuthorOfCommentAsync(Guid commentId, Guid reporterId, CancellationToken cancellationToken)
+    {
+        Comment? comment = await commentRepository.GetAsync(commentId, cancellationToken);
+
+        if (comment is null || !comment.IsVisibleTo(reporterId)
+            || await blockGuard.IsBlockedAsync(comment.AuthorId, reporterId, cancellationToken))
+        {
+            return Result.Failure<Guid>(ReportErrors.TargetNotFound);
+        }
+
+        Result<Guid> ascentOwner = await OwnerOfAscentAsync(comment.AscentId, reporterId, cancellationToken);
+
+        return ascentOwner.IsSuccess && !await blockGuard.IsBlockedAsync(comment.AuthorId, ascentOwner.Value, cancellationToken)
+            ? comment.AuthorId
+            : Result.Failure<Guid>(ReportErrors.TargetNotFound);
     }
 
     private async Task<Result<Guid>> OwnerOfProfileAsync(Guid userId, Guid reporterId, CancellationToken cancellationToken)

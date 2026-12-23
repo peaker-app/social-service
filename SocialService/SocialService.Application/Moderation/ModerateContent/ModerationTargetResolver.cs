@@ -1,4 +1,5 @@
 using Common.Domain.Results;
+using SocialService.Domain.Comments;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Profiles;
@@ -7,13 +8,15 @@ namespace SocialService.Application.Moderation.ModerateContent;
 
 internal sealed class ModerationTargetResolver(
     IFeedAscentRepository feedAscentRepository,
-    ISocialProfileRepository profileRepository)
+    ISocialProfileRepository profileRepository,
+    ICommentRepository commentRepository)
 {
     public Task<Result<ModeratedContent>> ResolveAsync(ModerationTarget target, CancellationToken cancellationToken) =>
         target.Type switch
         {
             ModerationTargetType.Ascent => AscentAsync(target, cancellationToken),
             ModerationTargetType.Photo => PhotoAsync(target, cancellationToken),
+            ModerationTargetType.Comment => CommentAsync(target, cancellationToken),
             _ => ProfileAsync(target, cancellationToken)
         };
 
@@ -23,7 +26,7 @@ internal sealed class ModerationTargetResolver(
 
         return ascent is null
             ? Result.Failure<ModeratedContent>(ModerationErrors.TargetNotFound)
-            : new ModeratedContent(target, ascent.UserId, ascent, null);
+            : new ModeratedContent(target, ascent.UserId, ascent);
     }
 
     private async Task<Result<ModeratedContent>> PhotoAsync(ModerationTarget target, CancellationToken cancellationToken)
@@ -34,7 +37,7 @@ internal sealed class ModerationTargetResolver(
 
         return ascent is null
             ? Result.Failure<ModeratedContent>(ModerationErrors.TargetNotFound)
-            : new ModeratedContent(target, ascent.UserId, null, null);
+            : new ModeratedContent(target, ascent.UserId, null);
     }
 
     private async Task<Result<ModeratedContent>> ProfileAsync(ModerationTarget target, CancellationToken cancellationToken)
@@ -43,7 +46,16 @@ internal sealed class ModerationTargetResolver(
 
         return profile is null
             ? Result.Failure<ModeratedContent>(ModerationErrors.TargetNotFound)
-            : new ModeratedContent(target, profile.Id, null, profile);
+            : new ModeratedContent(target, profile.Id, profile);
+    }
+
+    private async Task<Result<ModeratedContent>> CommentAsync(ModerationTarget target, CancellationToken cancellationToken)
+    {
+        Comment? comment = await commentRepository.GetAsync(target.Id, cancellationToken);
+
+        return comment is null
+            ? Result.Failure<ModeratedContent>(ModerationErrors.TargetNotFound)
+            : new ModeratedContent(target with { AscentId = comment.AscentId }, comment.AuthorId, comment);
     }
 
     private async Task<FeedAscent?> ExistingAscentAsync(Guid ascentId, CancellationToken cancellationToken)

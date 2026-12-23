@@ -250,6 +250,30 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
         return false;
     }
 
+    public async Task<int> CountCommentsAsync(Guid? ascentId = null, Guid? authorId = null)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+
+        return await context.Comments.AsNoTracking().CountAsync(comment =>
+            (ascentId == null || comment.AscentId == ascentId) && (authorId == null || comment.AuthorId == authorId));
+    }
+
+    public async Task<bool> WaitForCommentCountAsync(int expected, Guid? ascentId = null, Guid? authorId = null)
+    {
+        for (int attempt = 0; attempt < PollAttempts; attempt++)
+        {
+            if (await CountCommentsAsync(ascentId, authorId) == expected)
+            {
+                return true;
+            }
+
+            await Task.Delay(PollInterval);
+        }
+
+        return false;
+    }
+
     public async Task ExecuteSqlAsync(string sql)
     {
         await using AsyncServiceScope scope = Services.CreateAsyncScope();
