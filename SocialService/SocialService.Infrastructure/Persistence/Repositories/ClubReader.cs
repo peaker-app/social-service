@@ -8,14 +8,14 @@ using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence.Repositories;
 
-internal sealed class ClubReader(SocialDbContext context) : IClubReader
+internal sealed class ClubReader(SocialDbContext context, IClubAvatarUrlSigner avatarSigner) : IClubReader
 {
     public async Task<PagedResult<ClubCardResponse>> SearchAsync(ClubSearchRequest request, CancellationToken cancellationToken)
     {
         IQueryable<Club> clubs = Matching(request.Term);
         int totalCount = await clubs.CountAsync(cancellationToken);
 
-        List<ClubCardResponse> items = await clubs
+        var rows = await clubs
             .Select(club => new
             {
                 Club = club,
@@ -26,16 +26,30 @@ internal sealed class ClubReader(SocialDbContext context) : IClubReader
             .ThenBy(row => row.Club.Id)
             .Skip(request.Page.Skip)
             .Take(request.Page.Size)
-            .Select(row => new ClubCardResponse(
+            .Select(row => new
+            {
                 row.Club.Id,
                 row.Club.Slug,
                 row.Club.Name,
-                null,
-                row.Club.Visibility.ToString(),
-                row.Club.JoinPolicy.ToString(),
+                row.Club.AvatarPublicId,
+                row.Club.Visibility,
+                row.Club.JoinPolicy,
+                row.Members
+            })
+            .ToListAsync(cancellationToken);
+
+        List<ClubCardResponse> items =
+        [
+            .. rows.Select(row => new ClubCardResponse(
+                row.Id,
+                row.Slug,
+                row.Name,
+                avatarSigner.Sign(row.AvatarPublicId, row.Visibility),
+                row.Visibility.ToString(),
+                row.JoinPolicy.ToString(),
                 row.Members,
                 false))
-            .ToListAsync(cancellationToken);
+        ];
 
         return new PagedResult<ClubCardResponse>(items, request.Page.Page, request.Page.Size, totalCount);
     }
@@ -121,10 +135,14 @@ internal sealed class ClubReader(SocialDbContext context) : IClubReader
                 membership.Role,
                 membership.Status,
                 membership.JoinedAtUtc,
-                membership.CreatedAtUtc))
+                membership.CreatedAtUtc,
+                club.AvatarPublicId,
+                club.Visibility))
             .ToListAsync(cancellationToken);
 
-        return [.. rows.OrderBy(row => row.Card.Name, StringComparer.CurrentCulture)];
+        return [.. rows
+            .Select(row => row with { Card = row.Card with { AvatarUrl = avatarSigner.Sign(row.AvatarPublicId, row.Visibility) } })
+            .OrderBy(row => row.Card.Name, StringComparer.CurrentCulture)];
     }
 
     private sealed record MembershipRow(
@@ -132,7 +150,9 @@ internal sealed class ClubReader(SocialDbContext context) : IClubReader
         ClubRole Role,
         ClubMembershipStatus Status,
         DateTime? JoinedAtUtc,
-        DateTime CreatedAtUtc);
+        DateTime CreatedAtUtc,
+        string? AvatarPublicId,
+        ClubVisibility Visibility);
 
     private IQueryable<Club> Matching(string? term)
     {

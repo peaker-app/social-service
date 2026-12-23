@@ -34,5 +34,14 @@ internal sealed class ClubRepository(SocialDbContext context) : IClubRepository
             .Where(club => club.Memberships.Any(membership => membership.UserId == userId))
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlySet<string>> GetKnownAvatarPublicIdsAsync(
+        IReadOnlyCollection<string> publicIds,
+        CancellationToken cancellationToken) =>
+        (await context.Clubs.AsNoTracking()
+            .Where(club => club.AvatarPublicId != null && publicIds.Contains(club.AvatarPublicId))
+            .Select(club => club.AvatarPublicId!)
+            .ToListAsync(cancellationToken))
+        .ToHashSet(StringComparer.Ordinal);
+
     public void Remove(Club club) => context.Clubs.Remove(club);
 }

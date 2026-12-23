@@ -16,5 +16,7 @@ public interface IClubRepository
 
     Task<IReadOnlyList<Club>> ListWithMembershipOfAsync(Guid userId, CancellationToken cancellationToken);
 
+    Task<IReadOnlySet<string>> GetKnownAvatarPublicIdsAsync(IReadOnlyCollection<string> publicIds, CancellationToken cancellationToken);
+
     void Remove(Club club);
 }

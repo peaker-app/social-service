@@ -2,6 +2,7 @@ using Common.Application.Abstractions;
 using Common.Domain.Results;
 using FluentAssertions;
 using NSubstitute;
+using SocialService.Application.Abstractions;
 using SocialService.Application.Clubs;
 using SocialService.Application.Clubs.CreateClub;
 using SocialService.Application.Clubs.DeleteClub;
@@ -23,6 +24,7 @@ public sealed class ClubHandlerTests
     private readonly IClubRepository _clubs = Substitute.For<IClubRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
+    private readonly IClubAvatarUrlSigner _signer = Substitute.For<IClubAvatarUrlSigner>();
 
     public ClubHandlerTests() => _clock.UtcNow.Returns(Now);
 
@@ -114,7 +116,7 @@ public sealed class ClubHandlerTests
             new ClubDraft("Montañeros", null, "Secreta", ClubVisibility.Private, ClubJoinPolicy.Request), Creator, Now).Value;
         _clubs.GetBySlugAsync(club.Slug, Arg.Any<CancellationToken>()).Returns(club);
 
-        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs)
+        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs, _signer)
             .Handle(new GetClubQuery(club.Slug, Guid.CreateVersion7()), CancellationToken.None);
 
         result.Value.Should().BeEquivalentTo(new { IsCardOnly = true, Description = (string?)null, MyRole = (string?)null, MemberCount = 1 });
@@ -127,7 +129,7 @@ public sealed class ClubHandlerTests
         club.Hide();
         _clubs.GetBySlugAsync(club.Slug, Arg.Any<CancellationToken>()).Returns(club);
 
-        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs)
+        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs, _signer)
             .Handle(new GetClubQuery(club.Slug, null), CancellationToken.None);
 
         result.Error.Should().Be(ClubErrors.NotFound);
@@ -146,7 +148,7 @@ public sealed class ClubHandlerTests
     }
 
     private CreateClubCommandHandler CreateHandler() =>
-        new(new ActiveAccountGuard(_deletedUsers), _clubs, new ClubNameGuard(_clubs), _unitOfWork, _clock);
+        new(new ActiveAccountGuard(_deletedUsers), _clubs, new ClubNameGuard(_clubs), _unitOfWork, _clock, _signer);
 
     private UpdateClubCommandHandler UpdateHandler() =>
         new(new ActiveAccountGuard(_deletedUsers), _clubs, new ClubNameGuard(_clubs), _unitOfWork, _clock);

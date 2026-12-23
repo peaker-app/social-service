@@ -7,10 +7,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SocialService.API.Requests;
+using SocialService.Application.Abstractions;
 using SocialService.Application.Clubs;
 using SocialService.Application.Clubs.DeleteClub;
 using SocialService.Application.Clubs.GetClub;
 using SocialService.Application.Clubs.GetMyClubs;
+using SocialService.Application.Clubs.RemoveClubAvatar;
+using SocialService.Application.Clubs.UploadClubAvatar;
+using SocialService.Domain.Clubs;
 
 namespace SocialService.API.Controllers;
 
@@ -54,6 +58,43 @@ public sealed class ClubsController(ISender sender, IUserContext userContext) : 
     public async Task<IActionResult> Delete(Guid clubId, CancellationToken cancellationToken)
     {
         Result result = await sender.Send(new DeleteClubCommand(clubId, userContext.UserId), cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpPost("{clubId:guid}/avatar")]
+    [Authorize]
+#pragma warning disable S5693
+    [RequestSizeLimit(ClubAvatarConstraints.MaxRequestSizeBytes)]
+#pragma warning restore S5693
+    [ProducesResponseType(typeof(ClubAvatarResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UploadAvatar(Guid clubId, IFormFile file, CancellationToken cancellationToken)
+    {
+        if (file is null)
+        {
+            return BadRequest();
+        }
+
+        using MemoryStream stream = new();
+        await file.CopyToAsync(stream, cancellationToken);
+        Result<ClubAvatarResponse> result = await sender.Send(
+            new UploadClubAvatarCommand(clubId, userContext.UserId, new ClubAvatarUpload(stream.ToArray(), file.ContentType, file.FileName)),
+            cancellationToken);
+
+        return result.ToActionResult();
+    }
+
+    [HttpDelete("{clubId:guid}/avatar")]
+    [Authorize]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoveAvatar(Guid clubId, CancellationToken cancellationToken)
+    {
+        Result result = await sender.Send(new RemoveClubAvatarCommand(clubId, userContext.UserId), cancellationToken);
 
         return result.ToActionResult();
     }

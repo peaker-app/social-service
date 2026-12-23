@@ -17,6 +17,7 @@ internal sealed class DeleteClubCommandHandler(IClubRepository clubRepository, I
             return Result.Failure(ClubErrors.NotFound);
         }
 
+        club.PrepareRemoval();
         clubRepository.Remove(club);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

@@ -1,6 +1,7 @@
 using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
+using SocialService.Application.Abstractions;
 using SocialService.Application.Users;
 using SocialService.Domain.Clubs;
 
@@ -11,7 +12,8 @@ internal sealed class CreateClubCommandHandler(
     IClubRepository clubRepository,
     ClubNameGuard nameGuard,
     IUnitOfWork unitOfWork,
-    IDateTimeProvider dateTimeProvider) : ICommandHandler<CreateClubCommand, ClubDetailResponse>
+    IDateTimeProvider dateTimeProvider,
+    IClubAvatarUrlSigner urlSigner) : ICommandHandler<CreateClubCommand, ClubDetailResponse>
 {
     public async Task<Result<ClubDetailResponse>> Handle(CreateClubCommand command, CancellationToken cancellationToken)
     {
@@ -35,7 +37,7 @@ internal sealed class CreateClubCommandHandler(
         clubRepository.Add(club.Value);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return club.Value.ToDetail(command.CreatorId);
+        return club.Value.ToDetail(command.CreatorId, urlSigner);
     }
 
     private async Task<Result> EnsureAllowedAsync(Club club, CancellationToken cancellationToken)

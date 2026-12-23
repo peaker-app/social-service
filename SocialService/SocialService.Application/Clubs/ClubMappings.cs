@@ -1,10 +1,11 @@
+using SocialService.Application.Abstractions;
 using SocialService.Domain.Clubs;
 
 namespace SocialService.Application.Clubs;
 
 public static class ClubMappings
 {
-    public static ClubDetailResponse ToDetail(this Club club, Guid? viewerId)
+    public static ClubDetailResponse ToDetail(this Club club, Guid? viewerId, IClubAvatarUrlSigner signer)
     {
         ClubMembership? membership = club.MembershipOf(viewerId);
         bool cardOnly = !club.ShowsContentTo(viewerId);
@@ -13,7 +14,7 @@ public static class ClubMappings
             club.Id,
             club.Slug,
             club.Name,
-            null,
+            signer.Sign(club.AvatarPublicId, club.Visibility),
             club.Visibility.ToString(),
             club.JoinPolicy.ToString(),
             club.ActiveMemberCount,

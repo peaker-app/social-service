@@ -22,6 +22,7 @@ internal sealed class ClubConfiguration : EntityConfiguration<Club>
         builder.Property(club => club.Name).HasColumnName("name").HasMaxLength(Club.MaxNameLength).IsRequired();
         builder.Property(club => club.Slug).HasColumnName("slug").HasMaxLength(ClubSlug.MaxLength).IsRequired();
         builder.Property(club => club.Description).HasColumnName("description").HasMaxLength(Club.MaxDescriptionLength);
+        builder.Property(club => club.AvatarPublicId).HasColumnName("avatar_public_id").HasMaxLength(ClubAvatarConstraints.MaxPublicIdLength);
         builder.Property(club => club.Visibility).HasColumnName("visibility").HasConversion<string>().HasMaxLength(EnumLength).IsRequired();
         builder.Property(club => club.JoinPolicy).HasColumnName("join_policy").HasConversion<string>().HasMaxLength(EnumLength).IsRequired();
         builder.Property(club => club.CreatedByUserId).HasColumnName("created_by_user_id").IsRequired();

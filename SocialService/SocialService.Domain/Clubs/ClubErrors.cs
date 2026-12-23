@@ -46,6 +46,15 @@ public static class ClubErrors
     public static readonly Error JoinNotAllowed =
         Error.Forbidden("Club.JoinNotAllowed", "No puedes unirte a este club.");
 
+    public static readonly Error AvatarTooLarge =
+        Error.Validation("Club.AvatarTooLarge", $"La imagen supera el tamaño máximo de {ClubAvatarConstraints.MaxSizeBytes / (1024 * 1024)} MB.");
+
+    public static readonly Error AvatarFormatNotSupported =
+        Error.Validation("Club.AvatarFormatNotSupported", "El formato de imagen no está soportado. Usa JPEG, PNG o WebP.");
+
+    public static readonly Error AvatarUploadFailed =
+        Error.Failure("Club.AvatarUploadFailed", "No se pudo almacenar la imagen. Inténtalo de nuevo más tarde.");
+
     public static readonly Error OwnedLimitReached =
         Error.Conflict("Club.OwnedLimitReached", $"Has alcanzado el máximo de {Club.MaxCreatedPerUser} clubes creados.");
 }

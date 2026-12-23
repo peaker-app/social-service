@@ -86,6 +86,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         {
             if (club.ForgetMember(userId))
             {
+                club.PrepareRemoval();
                 clubRepository.Remove(club);
             }
         }

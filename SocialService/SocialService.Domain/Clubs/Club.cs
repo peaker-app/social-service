@@ -1,5 +1,6 @@
 using Common.Domain.Abstractions;
 using Common.Domain.Results;
+using SocialService.Domain.Clubs.Events;
 using SocialService.Domain.Moderation;
 
 namespace SocialService.Domain.Clubs;
@@ -27,6 +28,8 @@ public sealed class Club : AggregateRoot, IModeratable
     public string Slug { get; private set; } = string.Empty;
 
     public string? Description { get; private set; }
+
+    public string? AvatarPublicId { get; private set; }
 
     public ClubVisibility Visibility { get; private set; }
 
@@ -64,6 +67,35 @@ public sealed class Club : AggregateRoot, IModeratable
 
     public Result Edit(ClubDraft draft, Guid editorId, DateTime editedAtUtc) =>
         CanManage(editorId) ? Apply(draft, editedAtUtc) : Result.Failure(ClubErrors.NotFound);
+
+    public Result SetAvatar(string publicId, Guid managerId)
+    {
+        if (!CanManage(managerId))
+        {
+            return Result.Failure(ClubErrors.NotFound);
+        }
+
+        RaisePreviousAvatarReplacement();
+        AvatarPublicId = publicId;
+        Raise(new ClubAvatarStoredDomainEvent(Id, publicId));
+
+        return Result.Success();
+    }
+
+    public Result RemoveAvatar(Guid managerId)
+    {
+        if (!CanManage(managerId))
+        {
+            return Result.Failure(ClubErrors.NotFound);
+        }
+
+        RaisePreviousAvatarReplacement();
+        AvatarPublicId = null;
+
+        return Result.Success();
+    }
+
+    public void PrepareRemoval() => RaisePreviousAvatarReplacement();
 
     public IReadOnlyList<Guid> ManagerIds =>
         [.. _memberships.Where(membership => membership.IsActive && membership.Role is not ClubRole.Member).Select(membership => membership.UserId)];
@@ -228,6 +260,14 @@ public sealed class Club : AggregateRoot, IModeratable
     public void Hide() => ModerationStatus = ClubModerationStatus.Hidden;
 
     public void Restore() => ModerationStatus = ClubModerationStatus.Visible;
+
+    private void RaisePreviousAvatarReplacement()
+    {
+        if (AvatarPublicId is not null)
+        {
+            Raise(new ClubAvatarReplacedDomainEvent(Id, AvatarPublicId));
+        }
+    }
 
     private ClubMembership? Successor() =>
         _memberships
