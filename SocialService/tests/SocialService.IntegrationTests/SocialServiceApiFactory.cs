@@ -20,6 +20,7 @@ using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
 using SocialService.Infrastructure.Persistence;
+using SocialService.Infrastructure.Suggestions;
 using Testcontainers.PostgreSql;
 using Testcontainers.RabbitMq;
 using Xunit;
@@ -40,6 +41,8 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
         ORDER BY a.registered_at_utc DESC, a.ascent_id DESC
         LIMIT @limit
         """;
+
+    private const string ExplainSuggestionsSql = "EXPLAIN (ANALYZE, BUFFERS) " + SuggestionSql.Score;
 
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(500);
 
@@ -299,13 +302,35 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
     public async Task<IReadOnlyList<string>> ExplainFeedAsync(Guid viewerId, int limit)
     {
         await using AsyncServiceScope scope = Services.CreateAsyncScope();
-        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
-        System.Data.Common.DbConnection connection = context.Database.GetDbConnection();
-        await connection.OpenAsync();
-        await using System.Data.Common.DbCommand command = connection.CreateCommand();
+        await using System.Data.Common.DbCommand command = await CommandAsync(scope);
         command.CommandText = ExplainFeedSql;
         AddParameter(command, "viewer", viewerId);
         AddParameter(command, "limit", limit);
+
+        return await ReadPlanAsync(command);
+    }
+
+    public async Task<IReadOnlyList<string>> ExplainSuggestionsAsync(Guid userId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        await using System.Data.Common.DbCommand command = await CommandAsync(scope);
+        command.CommandText = ExplainSuggestionsSql;
+        AddParameter(command, "me", userId);
+
+        return await ReadPlanAsync(command);
+    }
+
+    private static async Task<System.Data.Common.DbCommand> CommandAsync(AsyncServiceScope scope)
+    {
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+        System.Data.Common.DbConnection connection = context.Database.GetDbConnection();
+        await connection.OpenAsync();
+
+        return connection.CreateCommand();
+    }
+
+    private static async Task<IReadOnlyList<string>> ReadPlanAsync(System.Data.Common.DbCommand command)
+    {
         await using System.Data.Common.DbDataReader reader = await command.ExecuteReaderAsync();
         List<string> plan = [];
 
@@ -354,6 +379,16 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
         IPublishEndpoint publishEndpoint = scope.ServiceProvider.GetRequiredService<IPublishEndpoint>();
 
         await publishEndpoint.Publish(message);
+    }
+
+    public async Task<int> CountSuggestionRowsAsync(Guid userId)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+        int dismissals = await context.SuggestionDismissals.AsNoTracking()
+            .CountAsync(dismissal => dismissal.UserId == userId || dismissal.DismissedUserId == userId);
+
+        return dismissals + await context.SuggestionOptOuts.AsNoTracking().CountAsync(optOut => optOut.Id == userId);
     }
 
     public async Task<int> CountTombstonesAsync(Guid userId)

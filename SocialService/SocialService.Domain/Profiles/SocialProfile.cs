@@ -9,14 +9,17 @@ public sealed class SocialProfile : AggregateRoot, IModeratable
     {
     }
 
-    private SocialProfile(Guid userId, ProfileVisibility visibility, DateTime occurredAtUtc) : base(userId)
+    private SocialProfile(Guid userId, ProfileSnapshot snapshot) : base(userId)
     {
-        Visibility = visibility;
-        LastEventAtUtc = occurredAtUtc;
+        Visibility = snapshot.Visibility;
+        CountryCode = snapshot.CountryCode;
+        LastEventAtUtc = snapshot.OccurredAtUtc;
         ModerationStatus = ProfileModerationStatus.Visible;
     }
 
     public ProfileVisibility Visibility { get; private set; }
+
+    public string? CountryCode { get; private set; }
 
     public DateTime LastEventAtUtc { get; private set; }
 
@@ -27,18 +30,21 @@ public sealed class SocialProfile : AggregateRoot, IModeratable
     public bool IsHidden => ModerationStatus is ProfileModerationStatus.Hidden;
 
     public static SocialProfile Project(Guid userId, ProfileVisibility visibility, DateTime occurredAtUtc) =>
-        new(userId, visibility, occurredAtUtc);
+        Project(userId, new ProfileSnapshot(visibility, null, occurredAtUtc));
 
-    public bool Apply(ProfileVisibility visibility, DateTime occurredAtUtc)
+    public static SocialProfile Project(Guid userId, ProfileSnapshot snapshot) => new(userId, snapshot);
+
+    public bool Apply(ProfileSnapshot snapshot)
     {
-        if (occurredAtUtc < LastEventAtUtc)
+        if (snapshot.OccurredAtUtc < LastEventAtUtc)
         {
             return false;
         }
 
-        bool becomesPublic = !IsPublic && visibility is ProfileVisibility.Public;
-        Visibility = visibility;
-        LastEventAtUtc = occurredAtUtc;
+        bool becomesPublic = !IsPublic && snapshot.Visibility is ProfileVisibility.Public;
+        Visibility = snapshot.Visibility;
+        CountryCode = snapshot.CountryCode;
+        LastEventAtUtc = snapshot.OccurredAtUtc;
 
         return becomesPublic;
     }

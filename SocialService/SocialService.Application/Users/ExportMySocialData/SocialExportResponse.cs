@@ -1,6 +1,7 @@
 using SocialService.Application.Blocks.ListBlocks;
 using SocialService.Application.Follows.ListFollowers;
 using SocialService.Application.Notifications.GetMyNotifications;
+using SocialService.Application.Suggestions;
 
 namespace SocialService.Application.Users.ExportMySocialData;
 
@@ -15,4 +16,6 @@ public sealed record SocialExportResponse(
     IReadOnlyList<WrittenCommentResponse> Comments,
     IReadOnlyList<ClubMembershipExportResponse> ClubMemberships,
     IReadOnlyList<FiledReportResponse> Reports,
-    IReadOnlyList<NotificationResponse> ModerationDecisions);
+    IReadOnlyList<NotificationResponse> ModerationDecisions,
+    IReadOnlyList<DismissedSuggestionResponse> DismissedSuggestions,
+    bool SuggestMe);

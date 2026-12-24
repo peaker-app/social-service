@@ -81,6 +81,36 @@ public sealed class ProfileUpdatedConsumerTests(SocialServiceApiFactory factory)
         (await factory.ReadProfileVisibilityAsync(userId)).Should().BeNull();
     }
 
+    [Fact]
+    public async Task Consume_ProjectsTheCountryAndALaterEventWithoutItClearsIt()
+    {
+        Guid userId = Guid.CreateVersion7();
+        DateTime now = DateTime.UtcNow;
+
+        await factory.PublishAsync(NewMessage(userId, "Public", now) with { CountryCode = "ES" });
+        (await WaitForCountryAsync(userId, "ES")).Should().BeTrue();
+
+        await factory.PublishAsync(NewMessage(userId, "Public", now.AddSeconds(1)));
+        (await WaitForCountryAsync(userId, null)).Should().BeTrue();
+    }
+
+    private async Task<bool> WaitForCountryAsync(Guid userId, string? expected)
+    {
+        for (int attempt = 0; attempt < 40; attempt++)
+        {
+            SocialProfile? profile = await factory.ReadProfileAsync(userId);
+
+            if (profile is not null && profile.CountryCode == expected)
+            {
+                return true;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(500));
+        }
+
+        return false;
+    }
+
     private static ProfileUpdated NewMessage(Guid userId, string visibility, DateTime occurredAtUtc) => new()
     {
         MessageId = Guid.CreateVersion7(),

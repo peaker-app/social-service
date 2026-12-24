@@ -32,6 +32,8 @@ using Common.Infrastructure.Observability;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SocialService.Domain.Clubs.Events;
 using SocialService.Infrastructure.ExternalServices.ClubAvatars;
+using SocialService.Domain.Suggestions;
+using SocialService.Infrastructure.Suggestions;
 
 namespace SocialService.Infrastructure;
 
@@ -94,6 +96,12 @@ public static class DependencyInjection
         services.AddScoped<IModerationActionReader, ModerationActionReader>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
         services.AddScoped<INotificationReader, NotificationReader>();
+        services.AddScoped<ISuggestionDismissalRepository, SuggestionDismissalRepository>();
+        services.AddScoped<ISuggestionOptOutRepository, SuggestionOptOutRepository>();
+        services.AddMemoryCache();
+        services.AddScoped<SuggestionScorer>();
+        services.AddScoped<ISuggestionScorer, CachedSuggestionScorer>();
+        services.AddScoped<ISuggestionReader, SuggestionReader>();
     }
 
     private static void AddModerationMail(this IServiceCollection services, IConfiguration configuration)
