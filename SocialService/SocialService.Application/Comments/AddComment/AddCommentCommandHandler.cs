@@ -2,6 +2,7 @@ using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
 using SocialService.Application.Kudos.Access;
+using SocialService.Application.Notifications;
 using SocialService.Application.Users;
 using SocialService.Domain.Comments;
 using SocialService.Domain.FeedAscents;
@@ -12,6 +13,7 @@ internal sealed class AddCommentCommandHandler(
     ActiveAccountGuard accountGuard,
     FeedAscentAccess ascentAccess,
     ICommentRepository commentRepository,
+    Notifier notifier,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<AddCommentCommand, CommentResponse>
 {
@@ -29,20 +31,21 @@ internal sealed class AddCommentCommandHandler(
             return Result.Failure<CommentResponse>(comment.Error);
         }
 
-        Result allowed = await EnsureAllowedAsync(command, cancellationToken);
+        Result<FeedAscent> ascent = await EnsureAllowedAsync(command, cancellationToken);
 
-        if (allowed.IsFailure)
+        if (ascent.IsFailure)
         {
-            return Result.Failure<CommentResponse>(allowed.Error);
+            return Result.Failure<CommentResponse>(ascent.Error);
         }
 
         commentRepository.Add(comment.Value);
+        await notifier.CommentReceivedAsync(ascent.Value, comment.Value, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return comment.Value.ToResponse(command.AuthorId, ascentOwnerId: null);
     }
 
-    private async Task<Result> EnsureAllowedAsync(AddCommentCommand command, CancellationToken cancellationToken)
+    private async Task<Result<FeedAscent>> EnsureAllowedAsync(AddCommentCommand command, CancellationToken cancellationToken)
     {
         Result<FeedAscent> ascent = await ascentAccess.EnsureVisibleAsync(command.AscentId, command.AuthorId, cancellationToken);
 
@@ -54,6 +57,6 @@ internal sealed class AddCommentCommandHandler(
         int recent = await commentRepository.CountWrittenSinceAsync(
             command.AuthorId, dateTimeProvider.UtcNow - RateWindow, cancellationToken);
 
-        return recent >= Comment.MaxPerMinute ? Result.Failure(CommentErrors.RateLimited) : Result.Success();
+        return recent >= Comment.MaxPerMinute ? Result.Failure<FeedAscent>(CommentErrors.RateLimited) : ascent;
     }
 }

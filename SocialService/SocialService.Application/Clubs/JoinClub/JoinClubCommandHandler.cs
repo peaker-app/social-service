@@ -1,10 +1,11 @@
 using Common.Application.Messaging;
 using Common.Domain.Results;
+using SocialService.Application.Notifications;
 using SocialService.Domain.Clubs;
 
 namespace SocialService.Application.Clubs.JoinClub;
 
-internal sealed class JoinClubCommandHandler(ClubChangeRunner runner, ClubBlockGuard blockGuard)
+internal sealed class JoinClubCommandHandler(ClubChangeRunner runner, ClubBlockGuard blockGuard, Notifier notifier)
     : ICommandHandler<JoinClubCommand, JoinClubResponse>
 {
     public async Task<Result<JoinClubResponse>> Handle(JoinClubCommand command, CancellationToken cancellationToken)
@@ -26,6 +27,11 @@ internal sealed class JoinClubCommandHandler(ClubChangeRunner runner, ClubBlockG
         if (joined.IsFailure)
         {
             return Result.Failure<JoinClubResponse>(joined.Error);
+        }
+
+        if (joined.Value == ClubMembershipStatus.Requested)
+        {
+            await notifier.JoinRequestedAsync(club.Value, command.ActorId, cancellationToken);
         }
 
         await runner.SaveAsync(cancellationToken);

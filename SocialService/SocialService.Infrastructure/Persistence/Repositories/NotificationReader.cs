@@ -13,6 +13,7 @@ internal sealed class NotificationReader(SocialDbContext context) : INotificatio
         CancellationToken cancellationToken)
     {
         List<Notification> rows = await OfRecipient(request.RecipientId)
+            .Where(new NotificationVisibility(context).Shown())
             .Where(notification => request.Before == null || notification.Id < request.Before)
             .OrderByDescending(notification => notification.Id)
             .Take(request.Take)
@@ -29,6 +30,12 @@ internal sealed class NotificationReader(SocialDbContext context) : INotificatio
 
         return [.. rows.Select(ToResponse)];
     }
+
+    public Task<int> CountUnreadAsync(Guid recipientId, CancellationToken cancellationToken) =>
+        OfRecipient(recipientId)
+            .Where(notification => notification.ReadAtUtc == null)
+            .Where(new NotificationVisibility(context).Shown())
+            .CountAsync(cancellationToken);
 
     private IQueryable<Notification> OfRecipient(Guid recipientId) =>
         context.Notifications.AsNoTracking().Where(notification => notification.RecipientId == recipientId);

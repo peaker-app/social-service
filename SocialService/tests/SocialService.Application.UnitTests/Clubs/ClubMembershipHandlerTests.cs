@@ -1,3 +1,5 @@
+using SocialService.Application.Notifications;
+using SocialService.Domain.Notifications;
 using Common.Application.Abstractions;
 using Common.Domain.Results;
 using FluentAssertions;
@@ -126,10 +128,12 @@ public sealed class ClubMembershipHandlerTests
     private void ManagersBlock(Guid user) =>
         _blocks.AnyBlockedByAsync(Arg.Any<IReadOnlyCollection<Guid>>(), user, Arg.Any<CancellationToken>()).Returns(true);
 
+    private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
+
     private ClubChangeRunner Runner() => new(new ActiveAccountGuard(_deletedUsers), _clubs, _unitOfWork, _clock);
 
-    private JoinClubCommandHandler JoinHandler() => new(Runner(), new ClubBlockGuard(_blocks));
+    private JoinClubCommandHandler JoinHandler() => new(Runner(), new ClubBlockGuard(_blocks), new Notifier(_notifications));
 
     private InviteToClubCommandHandler InviteHandler() =>
-        new(Runner(), new ClubBlockGuard(_blocks), _profiles, _blocks);
+        new(Runner(), new ClubBlockGuard(_blocks), _profiles, _blocks, new Notifier(_notifications));
 }

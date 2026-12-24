@@ -1,3 +1,5 @@
+using SocialService.Application.Notifications;
+using SocialService.Domain.Notifications;
 using Common.Application.Abstractions;
 using Common.Domain.Results;
 using FluentAssertions;
@@ -186,10 +188,12 @@ public sealed class CommentHandlerTests
         return comment;
     }
 
+    private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
+
     private FeedAscentAccess Access() => new(_feedAscents, _profiles, _follows, _blocks);
 
     private AddCommentCommandHandler AddHandler() =>
-        new(new ActiveAccountGuard(_deletedUsers), Access(), _comments, _unitOfWork, _clock);
+        new(new ActiveAccountGuard(_deletedUsers), Access(), _comments, new Notifier(_notifications), _unitOfWork, _clock);
 
     private EditCommentCommandHandler EditHandler() =>
         new(new ActiveAccountGuard(_deletedUsers), Access(), _comments, _unitOfWork, _clock);

@@ -1,6 +1,7 @@
 using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
+using SocialService.Application.Notifications;
 using SocialService.Application.Users;
 using SocialService.Domain.Blocks;
 using SocialService.Domain.Common;
@@ -14,6 +15,7 @@ internal sealed class FollowUserCommandHandler(
     ISocialProfileRepository profileRepository,
     IBlockRepository blockRepository,
     IFollowRepository followRepository,
+    Notifier notifier,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<FollowUserCommand, FollowResultResponse>
 {
@@ -75,6 +77,7 @@ internal sealed class FollowUserCommandHandler(
     private async Task<Result<FollowResultResponse>> PersistAsync(Follow follow, CancellationToken cancellationToken)
     {
         followRepository.Add(follow);
+        await notifier.FollowedAsync(follow, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return new FollowResultResponse(

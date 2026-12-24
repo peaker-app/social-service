@@ -130,5 +130,10 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         {
             notificationRepository.Remove(notification);
         }
+
+        foreach (Notification notification in await notificationRepository.ListCausedByAsync(userId, cancellationToken))
+        {
+            notificationRepository.Remove(notification);
+        }
     }
 }

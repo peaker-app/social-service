@@ -708,8 +708,14 @@ namespace SocialService.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex(new[] { "ActorId" }, "ix_notifications_actor")
+                        .HasFilter("actor_id IS NOT NULL");
+
                     b.HasIndex(new[] { "RecipientId", "Id" }, "ix_notifications_recipient")
                         .IsDescending(false, true);
+
+                    b.HasIndex(new[] { "RecipientId" }, "ix_notifications_unread")
+                        .HasFilter("read_at_utc IS NULL");
 
                     b.ToTable("notifications", (string)null);
                 });

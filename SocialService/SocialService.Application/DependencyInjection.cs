@@ -5,6 +5,7 @@ using SocialService.Application.Clubs;
 using SocialService.Application.Follows;
 using SocialService.Application.Moderation.Access;
 using SocialService.Application.Moderation.ModerateContent;
+using SocialService.Application.Notifications;
 using SocialService.Application.Users;
 using FluentValidation;
 using MediatR;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<ReportTargetAccess>();
         services.AddScoped<ModerationTargetResolver>();
         services.AddScoped<ContentModerator>();
+        services.AddScoped<Notifier>();
 
         return services;
     }
