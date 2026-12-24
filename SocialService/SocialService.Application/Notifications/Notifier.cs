@@ -21,7 +21,9 @@ internal sealed class Notifier(INotificationRepository notificationRepository)
                 follow.FollowerId,
                 UserSubject(follow.FollowerId),
                 EmptyPayload),
-            cancellationToken);
+            cancellationToken,
+            NotificationType.NewFollower,
+            NotificationType.FollowRequested);
 
     public Task FollowAcceptedAsync(Follow follow, CancellationToken cancellationToken) =>
         NotifyAsync(
@@ -63,19 +65,30 @@ internal sealed class Notifier(INotificationRepository notificationRepository)
             new NotificationDraft(inviteeId, NotificationType.ClubInvitation, inviterId, ClubSubject(club), ClubPayload(club)),
             cancellationToken);
 
-    private async Task NotifyAsync(NotificationDraft draft, CancellationToken cancellationToken)
+    private async Task NotifyAsync(
+        NotificationDraft draft,
+        CancellationToken cancellationToken,
+        params NotificationType[] replaces)
     {
         if (draft.RecipientId == draft.ActorId)
         {
             return;
         }
 
+        foreach (NotificationType type in replaces.Length == 0 ? [draft.Type] : replaces)
+        {
+            await ForgetAsync(draft with { Type = type }, cancellationToken);
+        }
+
+        notificationRepository.Add(Notification.FromActor(draft));
+    }
+
+    private async Task ForgetAsync(NotificationDraft draft, CancellationToken cancellationToken)
+    {
         foreach (Notification previous in await notificationRepository.ListSameAsync(draft, cancellationToken))
         {
             notificationRepository.Remove(previous);
         }
-
-        notificationRepository.Add(Notification.FromActor(draft));
     }
 
     private static NotificationSubject UserSubject(Guid userId) => new(NotificationSubjectType.User, userId);

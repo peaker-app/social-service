@@ -52,6 +52,23 @@ public sealed class NotificationEndpointsTests(SocialServiceApiFactory factory)
     }
 
     [Fact]
+    public async Task Follow_AgainAfterTheProfileTurnsPrivate_DoesNotReviveTheOldNewFollower()
+    {
+        Guid me = await UserAsync();
+        Guid follower = await UserAsync();
+        await FollowAsync(follower, me);
+        (await DeleteAsync(follower, $"/api/social/follows/{me}")).EnsureSuccessStatusCode();
+        await factory.PublishAsync(FeedEvents.ProfileBecomes(me, "Private"));
+        await factory.WaitForProfileVisibilityAsync(me, ProfileVisibility.Private);
+
+        await FollowAsync(follower, me);
+        (await PostAsync(me, $"/api/social/follow-requests/{follower}/accept")).EnsureSuccessStatusCode();
+
+        (await TypesAsync(me)).Should().BeEmpty();
+        (await factory.CountNotificationsAsync(me)).Should().Be(1);
+    }
+
+    [Fact]
     public async Task FollowRequest_RejectedOrWithdrawn_Disappears()
     {
         Guid me = await UserAsync(ProfileVisibility.Private);

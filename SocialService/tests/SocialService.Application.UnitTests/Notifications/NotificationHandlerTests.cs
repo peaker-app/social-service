@@ -47,11 +47,13 @@ public sealed class NotificationHandlerTests
     }
 
     [Fact]
-    public async Task Notify_ReplacesAnEarlierCopyOfTheSameNotification()
+    public async Task Followed_ReplacesAnEarlierFollowNotificationOfEitherType()
     {
         Notification earlier = Notification.FromActor(new NotificationDraft(
-            Recipient, NotificationType.FollowRequested, Actor, new NotificationSubject(NotificationSubjectType.User, Actor), "{}"));
-        _notifications.ListSameAsync(Arg.Any<NotificationDraft>(), Arg.Any<CancellationToken>()).Returns([earlier]);
+            Recipient, NotificationType.NewFollower, Actor, new NotificationSubject(NotificationSubjectType.User, Actor), "{}"));
+        _notifications.ListSameAsync(
+                Arg.Is<NotificationDraft>(draft => draft!.Type == NotificationType.NewFollower), Arg.Any<CancellationToken>())
+            .Returns([earlier]);
         Follow follow = Follow.Request(new FollowDraft(Actor, SocialProfile.Project(Recipient, ProfileVisibility.Private, Now), Now)).Value;
 
         await new Notifier(_notifications).FollowedAsync(follow, CancellationToken.None);
