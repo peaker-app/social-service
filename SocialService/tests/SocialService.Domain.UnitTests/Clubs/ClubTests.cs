@@ -158,6 +158,32 @@ public sealed class ClubTests
         club.IsVisibleTo(null).Should().BeTrue();
     }
 
+    [Fact]
+    public void IsReadableBy_RequiresBothVisibilityAndContent()
+    {
+        Club club = Created(Draft("Montañeros") with { Visibility = ClubVisibility.Private, JoinPolicy = ClubJoinPolicy.Request });
+
+        club.IsReadableBy(Creator).Should().BeTrue();
+        club.IsReadableBy(Guid.CreateVersion7()).Should().BeFalse();
+
+        club.Hide();
+
+        club.IsReadableBy(Creator).Should().BeTrue();
+        club.IsReadableBy(null).Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsReadableBy_PublicVisibleClub_IsReadableByAnyone()
+    {
+        Club club = Created(Draft("Montañeros"));
+
+        club.IsReadableBy(null).Should().BeTrue();
+
+        club.Hide();
+
+        club.IsReadableBy(null).Should().BeFalse();
+    }
+
     private static ClubDraft Draft(string name, string? slug = null) =>
         new(name, slug, null, ClubVisibility.Public, ClubJoinPolicy.Open);
 

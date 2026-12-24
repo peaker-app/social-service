@@ -5,7 +5,7 @@ namespace SocialService.Application.Clubs;
 
 public static class ClubMappings
 {
-    public static ClubDetailResponse ToDetail(this Club club, Guid? viewerId, IClubAvatarUrlSigner signer)
+    public static ClubDetailResponse ToDetail(this Club club, Guid? viewerId, ClubStats stats, IClubAvatarUrlSigner signer)
     {
         ClubMembership? membership = club.MembershipOf(viewerId);
         bool cardOnly = !club.ShowsContentTo(viewerId);
@@ -23,7 +23,7 @@ public static class ClubMappings
             membership is { IsActive: true } ? membership.Role.ToString() : null,
             membership?.Status.ToString(),
             cardOnly,
-            0,
-            0);
+            cardOnly ? 0 : stats.TotalAscents,
+            cardOnly ? 0 : stats.DistinctPeaks);
     }
 }
