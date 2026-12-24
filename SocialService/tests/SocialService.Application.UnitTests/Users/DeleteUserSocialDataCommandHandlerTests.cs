@@ -13,6 +13,7 @@ using SocialService.Domain.Follows;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
+using SocialService.Domain.Suggestions;
 using Xunit;
 
 namespace SocialService.Application.UnitTests.Users;
@@ -31,6 +32,8 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly IClubRepository _clubs = Substitute.For<IClubRepository>();
     private readonly IReportRepository _reports = Substitute.For<IReportRepository>();
     private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
+    private readonly ISuggestionDismissalRepository _dismissals = Substitute.For<ISuggestionDismissalRepository>();
+    private readonly ISuggestionOptOutRepository _optOuts = Substitute.For<ISuggestionOptOutRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly DeleteUserSocialDataCommandHandler _handler;
 
@@ -47,8 +50,9 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         _reports.ListFiledByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Report>());
         _notifications.ListForRecipientAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>())
             .Returns(Array.Empty<Notification>());
+        _dismissals.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<SuggestionDismissal>());
         _handler = new DeleteUserSocialDataCommandHandler(
-            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _clubs, _reports, _notifications, _unitOfWork, clock);
+            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _clubs, _reports, _notifications, _dismissals, _optOuts, _unitOfWork, clock);
     }
 
     [Fact]
@@ -161,5 +165,22 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
 
         _comments.Received(1).Remove(written);
+    }
+
+    [Fact]
+    public async Task Handle_RemovesTheDismissalsInBothDirectionsAndTheOptOut()
+    {
+        Guid userId = Guid.CreateVersion7();
+        SuggestionDismissal mine = SuggestionDismissal.Dismiss(new SuggestionDismissalDraft(userId, Guid.CreateVersion7(), Now)).Value;
+        SuggestionDismissal theirs = SuggestionDismissal.Dismiss(new SuggestionDismissalDraft(Guid.CreateVersion7(), userId, Now)).Value;
+        SuggestionOptOut optOut = SuggestionOptOut.Record(userId, Now);
+        _dismissals.ListInvolvingAsync(userId, Arg.Any<CancellationToken>()).Returns([mine, theirs]);
+        _optOuts.GetAsync(userId, Arg.Any<CancellationToken>()).Returns(optOut);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        _dismissals.Received(1).Remove(mine);
+        _dismissals.Received(1).Remove(theirs);
+        _optOuts.Received(1).Remove(optOut);
     }
 }

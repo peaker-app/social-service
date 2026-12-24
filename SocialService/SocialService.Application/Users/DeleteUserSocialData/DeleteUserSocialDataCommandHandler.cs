@@ -11,6 +11,7 @@ using SocialService.Domain.Kudos;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
+using SocialService.Domain.Suggestions;
 
 namespace SocialService.Application.Users.DeleteUserSocialData;
 
@@ -25,6 +26,8 @@ internal sealed class DeleteUserSocialDataCommandHandler(
     IClubRepository clubRepository,
     IReportRepository reportRepository,
     INotificationRepository notificationRepository,
+    ISuggestionDismissalRepository dismissalRepository,
+    ISuggestionOptOutRepository optOutRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<DeleteUserSocialDataCommand>
 {
@@ -40,6 +43,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         await LeaveClubsAsync(command.UserId, cancellationToken);
         await ForgetReporterAsync(command.UserId, cancellationToken);
         await RemoveNotificationsAsync(command.UserId, cancellationToken);
+        await RemoveSuggestionDataAsync(command.UserId, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -134,6 +138,19 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         foreach (Notification notification in await notificationRepository.ListCausedByAsync(userId, cancellationToken))
         {
             notificationRepository.Remove(notification);
+        }
+    }
+
+    private async Task RemoveSuggestionDataAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (SuggestionDismissal dismissal in await dismissalRepository.ListInvolvingAsync(userId, cancellationToken))
+        {
+            dismissalRepository.Remove(dismissal);
+        }
+
+        if (await optOutRepository.GetAsync(userId, cancellationToken) is SuggestionOptOut optOut)
+        {
+            optOutRepository.Remove(optOut);
         }
     }
 }

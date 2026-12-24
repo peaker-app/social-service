@@ -14,7 +14,7 @@ public sealed class SocialProfileTests
     {
         SocialProfile profile = SocialProfile.Project(Guid.CreateVersion7(), ProfileVisibility.Private, Earlier);
 
-        bool becamePublic = profile.Apply(ProfileVisibility.Public, Later);
+        bool becamePublic = profile.Apply(new ProfileSnapshot(ProfileVisibility.Public, null, Later));
 
         becamePublic.Should().BeTrue();
     }
@@ -24,7 +24,7 @@ public sealed class SocialProfileTests
     {
         SocialProfile profile = SocialProfile.Project(Guid.CreateVersion7(), ProfileVisibility.Public, Earlier);
 
-        bool becamePublic = profile.Apply(ProfileVisibility.Private, Later);
+        bool becamePublic = profile.Apply(new ProfileSnapshot(ProfileVisibility.Private, null, Later));
 
         becamePublic.Should().BeFalse();
         profile.Visibility.Should().Be(ProfileVisibility.Private);
@@ -35,8 +35,28 @@ public sealed class SocialProfileTests
     {
         SocialProfile profile = SocialProfile.Project(Guid.CreateVersion7(), ProfileVisibility.Private, Later);
 
-        profile.Apply(ProfileVisibility.Public, Earlier);
+        profile.Apply(new ProfileSnapshot(ProfileVisibility.Public, null, Earlier));
 
         profile.Visibility.Should().Be(ProfileVisibility.Private);
+    }
+
+    [Fact]
+    public void Apply_KeepsTheLatestCountry()
+    {
+        SocialProfile profile = SocialProfile.Project(Guid.CreateVersion7(), new ProfileSnapshot(ProfileVisibility.Public, "ES", Earlier));
+
+        profile.Apply(new ProfileSnapshot(ProfileVisibility.Public, "FR", Later));
+
+        profile.CountryCode.Should().Be("FR");
+    }
+
+    [Fact]
+    public void Apply_AnOlderSnapshot_DoesNotChangeTheCountry()
+    {
+        SocialProfile profile = SocialProfile.Project(Guid.CreateVersion7(), new ProfileSnapshot(ProfileVisibility.Public, "ES", Later));
+
+        profile.Apply(new ProfileSnapshot(ProfileVisibility.Public, null, Earlier));
+
+        profile.CountryCode.Should().Be("ES");
     }
 }

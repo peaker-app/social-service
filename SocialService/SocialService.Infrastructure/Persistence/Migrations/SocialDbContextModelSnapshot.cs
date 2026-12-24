@@ -375,8 +375,20 @@ namespace SocialService.Infrastructure.Persistence.Migrations
 
                     b.HasIndex(new[] { "PeakId" }, "ix_feed_ascents_peak");
 
+                    b.HasIndex(new[] { "PeakId", "AscentDate" }, "ix_feed_ascents_peak_public_date")
+                        .IsDescending(false, true)
+                        .HasFilter("NOT is_deleted AND moderation_status = 'Visible' AND visibility = 'Public'");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "PeakId", "AscentDate" }, "ix_feed_ascents_peak_public_date"), new[] { "UserId" });
+
                     b.HasIndex(new[] { "UserId", "PeakId" }, "ix_feed_ascents_public_peak")
                         .HasFilter("NOT is_deleted AND moderation_status = 'Visible' AND visibility = 'Public'");
+
+                    b.HasIndex(new[] { "UserId", "AscentDate" }, "ix_feed_ascents_user_date")
+                        .IsDescending(false, true)
+                        .HasFilter("NOT is_deleted");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "UserId", "AscentDate" }, "ix_feed_ascents_user_date"), new[] { "PeakId" });
 
                     b.HasIndex(new[] { "UserId", "PeakId" }, "ix_feed_ascents_user_peak")
                         .HasFilter("NOT is_deleted AND moderation_status = 'Visible' AND visibility <> 'Private'");
@@ -729,6 +741,12 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<string>("CountryCode")
+                        .HasMaxLength(2)
+                        .HasColumnType("character(2)")
+                        .HasColumnName("country_code")
+                        .IsFixedLength();
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -757,7 +775,69 @@ namespace SocialService.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex(new[] { "CountryCode" }, "ix_profile_directory_country")
+                        .HasFilter("country_code IS NOT NULL");
+
                     b.ToTable("profile_directory", (string)null);
+                });
+
+            modelBuilder.Entity("SocialService.Domain.Suggestions.SuggestionDismissal", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime>("DismissedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("dismissed_at_utc");
+
+                    b.Property<Guid>("DismissedUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("dismissed_user_id");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "DismissedUserId" }, "ix_suggestion_dismissals_dismissed");
+
+                    b.HasIndex(new[] { "UserId", "DismissedUserId" }, "ux_suggestion_dismissals_pair")
+                        .IsUnique();
+
+                    b.ToTable("suggestion_dismissals", (string)null);
+                });
+
+            modelBuilder.Entity("SocialService.Domain.Suggestions.SuggestionOptOut", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime>("OptedOutAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("opted_out_at_utc");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("suggestion_opt_outs", (string)null);
                 });
 
             modelBuilder.Entity("SocialService.Domain.Clubs.ClubMembership", b =>

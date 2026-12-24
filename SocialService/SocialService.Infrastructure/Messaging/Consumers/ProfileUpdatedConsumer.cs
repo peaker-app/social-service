@@ -16,8 +16,7 @@ internal sealed class ProfileUpdatedConsumer(
     protected override ICommand ToCommand(ProfileUpdated message) =>
         new ApplyProfileUpdateCommand(
             message.UserId,
-            Enum.Parse<ProfileVisibility>(message.Visibility),
-            Utc(message.OccurredAtUtc));
+            new ProfileSnapshot(Enum.Parse<ProfileVisibility>(message.Visibility), message.CountryCode, Utc(message.OccurredAtUtc)));
 
     protected override string Describe(ProfileUpdated message) =>
         $"No se pudo proyectar el perfil del usuario {message.UserId}";

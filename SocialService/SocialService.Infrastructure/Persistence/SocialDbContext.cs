@@ -12,6 +12,7 @@ using SocialService.Domain.Kudos;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
+using SocialService.Domain.Suggestions;
 
 namespace SocialService.Infrastructure.Persistence;
 
@@ -38,6 +39,10 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
     public DbSet<ModerationAction> ModerationActions => Set<ModerationAction>();
 
     public DbSet<Notification> Notifications => Set<Notification>();
+
+    public DbSet<SuggestionDismissal> SuggestionDismissals => Set<SuggestionDismissal>();
+
+    public DbSet<SuggestionOptOut> SuggestionOptOuts => Set<SuggestionOptOut>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

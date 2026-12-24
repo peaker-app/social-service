@@ -3,7 +3,6 @@ using Common.Application.Pagination;
 using Common.Domain.Results;
 using SocialService.Application.Abstractions;
 using SocialService.Application.Blocks.ListBlocks;
-using SocialService.Application.Notifications.GetMyNotifications;
 
 namespace SocialService.Application.Users.ExportMySocialData;
 
@@ -14,7 +13,8 @@ internal sealed class ExportMySocialDataQueryHandler(
     ICommentReader commentReader,
     IClubReader clubReader,
     IReportReader reportReader,
-    INotificationReader notificationReader)
+    INotificationReader notificationReader,
+    ISuggestionReader suggestionReader)
     : IQueryHandler<ExportMySocialDataQuery, SocialExportResponse>
 {
     private static readonly PageRequest Everything = new(PageRequest.MinPage, int.MaxValue);
@@ -23,27 +23,24 @@ internal sealed class ExportMySocialDataQueryHandler(
         ExportMySocialDataQuery query,
         CancellationToken cancellationToken)
     {
-        FollowExport follows = await followReader.ExportAsync(query.UserId, cancellationToken);
-        PagedResult<BlockListItemResponse> blocks =
-            await blockReader.ListBlocksAsync(query.UserId, Everything, cancellationToken);
-        IReadOnlyList<GivenKudoResponse> kudos = await kudoReader.ListGivenByAsync(query.UserId, cancellationToken);
-        IReadOnlyList<WrittenCommentResponse> comments = await commentReader.ListWrittenByAsync(query.UserId, cancellationToken);
-        IReadOnlyList<ClubMembershipExportResponse> clubs = await clubReader.ListMembershipsAsync(query.UserId, cancellationToken);
-        IReadOnlyList<FiledReportResponse> reports = await reportReader.ListFiledByAsync(query.UserId, cancellationToken);
-        IReadOnlyList<NotificationResponse> decisions =
-            await notificationReader.ListAllAsync(query.UserId, cancellationToken);
+        Guid userId = query.UserId;
+        FollowExport follows = await followReader.ExportAsync(userId, cancellationToken);
+        PagedResult<BlockListItemResponse> blocks = await blockReader.ListBlocksAsync(userId, Everything, cancellationToken);
+        SuggestionExport suggestions = await suggestionReader.ExportAsync(userId, cancellationToken);
 
         return new SocialExportResponse(
-            query.UserId,
+            userId,
             follows.Following,
             follows.Followers,
             follows.SentRequests,
             follows.ReceivedRequests,
             blocks.Items,
-            kudos,
-            comments,
-            clubs,
-            reports,
-            decisions);
+            await kudoReader.ListGivenByAsync(userId, cancellationToken),
+            await commentReader.ListWrittenByAsync(userId, cancellationToken),
+            await clubReader.ListMembershipsAsync(userId, cancellationToken),
+            await reportReader.ListFiledByAsync(userId, cancellationToken),
+            await notificationReader.ListAllAsync(userId, cancellationToken),
+            suggestions.Dismissed,
+            suggestions.SuggestMe);
     }
 }

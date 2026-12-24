@@ -32,7 +32,7 @@ public sealed class ApplyProfileUpdateCommandHandlerTests
     {
         Guid userId = Guid.CreateVersion7();
 
-        await _handler.Handle(new ApplyProfileUpdateCommand(userId, ProfileVisibility.Private, Earlier), CancellationToken.None);
+        await _handler.Handle(new ApplyProfileUpdateCommand(userId, new ProfileSnapshot(ProfileVisibility.Private, null, Earlier)), CancellationToken.None);
 
         _profiles.Received(1).Add(Arg.Is<SocialProfile>(profile =>
             profile!.Id == userId && profile.Visibility == ProfileVisibility.Private));
@@ -46,7 +46,7 @@ public sealed class ApplyProfileUpdateCommandHandlerTests
         _profiles.GetByUserIdAsync(profile.Id, Arg.Any<CancellationToken>()).Returns(profile);
         _follows.ListPendingForFolloweeAsync(profile.Id, Arg.Any<CancellationToken>()).Returns([pending]);
 
-        await _handler.Handle(new ApplyProfileUpdateCommand(profile.Id, ProfileVisibility.Public, Later), CancellationToken.None);
+        await _handler.Handle(new ApplyProfileUpdateCommand(profile.Id, new ProfileSnapshot(ProfileVisibility.Public, null, Later)), CancellationToken.None);
 
         pending.IsAccepted.Should().BeTrue();
     }
@@ -57,7 +57,7 @@ public sealed class ApplyProfileUpdateCommandHandlerTests
         Guid userId = Guid.CreateVersion7();
         _deletedUsers.GetByUserIdAsync(userId, Arg.Any<CancellationToken>()).Returns(DeletedUser.Project(userId, Earlier));
 
-        await _handler.Handle(new ApplyProfileUpdateCommand(userId, ProfileVisibility.Public, Later), CancellationToken.None);
+        await _handler.Handle(new ApplyProfileUpdateCommand(userId, new ProfileSnapshot(ProfileVisibility.Public, null, Later)), CancellationToken.None);
 
         _profiles.DidNotReceive().Add(Arg.Any<SocialProfile>());
     }

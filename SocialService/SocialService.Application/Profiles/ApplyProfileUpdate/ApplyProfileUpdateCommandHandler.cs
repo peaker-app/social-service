@@ -25,9 +25,9 @@ internal sealed class ApplyProfileUpdateCommandHandler(
 
         if (profile is null)
         {
-            profileRepository.Add(SocialProfile.Project(command.UserId, command.Visibility, command.OccurredAtUtc));
+            profileRepository.Add(SocialProfile.Project(command.UserId, command.Profile));
         }
-        else if (profile.Apply(command.Visibility, command.OccurredAtUtc))
+        else if (profile.Apply(command.Profile))
         {
             await AcceptPendingRequestsAsync(command.UserId, cancellationToken);
         }
