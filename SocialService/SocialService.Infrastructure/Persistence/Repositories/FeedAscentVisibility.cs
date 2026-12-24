@@ -5,7 +5,7 @@ using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence.Repositories;
 
-internal static class ClubActivityVisibility
+internal static class FeedAscentVisibility
 {
     public static Expression<Func<FeedAscent, bool>> VisibleTo(SocialDbContext context, Guid? viewerId) =>
         ascent => ascent.UserId == viewerId
