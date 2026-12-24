@@ -1,6 +1,7 @@
 using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
+using SocialService.Application.Notifications;
 using SocialService.Application.Users;
 using SocialService.Domain.Follows;
 
@@ -9,6 +10,7 @@ namespace SocialService.Application.Follows.AcceptFollowRequest;
 internal sealed class AcceptFollowRequestCommandHandler(
     ActiveAccountGuard accountGuard,
     IFollowRepository followRepository,
+    Notifier notifier,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<AcceptFollowRequestCommand>
 {
@@ -29,6 +31,7 @@ internal sealed class AcceptFollowRequestCommandHandler(
         }
 
         request.Accept(dateTimeProvider.UtcNow);
+        await notifier.FollowAcceptedAsync(request, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();

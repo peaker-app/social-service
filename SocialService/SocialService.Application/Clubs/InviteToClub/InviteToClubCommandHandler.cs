@@ -1,5 +1,6 @@
 using Common.Application.Messaging;
 using Common.Domain.Results;
+using SocialService.Application.Notifications;
 using SocialService.Domain.Blocks;
 using SocialService.Domain.Clubs;
 using SocialService.Domain.Common;
@@ -11,7 +12,8 @@ internal sealed class InviteToClubCommandHandler(
     ClubChangeRunner runner,
     ClubBlockGuard clubBlockGuard,
     ISocialProfileRepository profileRepository,
-    IBlockRepository blockRepository) : ICommandHandler<InviteToClubCommand>
+    IBlockRepository blockRepository,
+    Notifier notifier) : ICommandHandler<InviteToClubCommand>
 {
     public async Task<Result> Handle(InviteToClubCommand command, CancellationToken cancellationToken)
     {
@@ -20,6 +22,7 @@ internal sealed class InviteToClubCommandHandler(
 
         if (invited.IsSuccess)
         {
+            await notifier.InvitedAsync(club.Value, command.ActorId, command.UserId, cancellationToken);
             await runner.SaveAsync(cancellationToken);
         }
 

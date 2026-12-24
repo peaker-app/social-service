@@ -6,6 +6,8 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SocialService.Application.Moderation.AnonymizeExpiredNotifiers;
+using SocialService.Application.Notifications.PurgeExpiredNotifications;
+using SocialService.Domain.Notifications;
 
 namespace SocialService.Infrastructure.Maintenance;
 
@@ -43,16 +45,23 @@ public sealed class SocialRetentionSweeper(
     {
         await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
         ISender sender = scope.ServiceProvider.GetRequiredService<ISender>();
-        DateTime cutoff = dateTimeProvider.UtcNow - options.Value.NotifierData;
+        DateTime now = dateTimeProvider.UtcNow;
 
-        Result<int> result = await sender.Send(new AnonymizeExpiredNotifiersCommand(cutoff), cancellationToken);
+        Report("anonymized notifiers", await sender.Send(new AnonymizeExpiredNotifiersCommand(now - options.Value.NotifierData), cancellationToken));
+        Report("purged notifications", await sender.Send(new PurgeExpiredNotificationsCommand(PurgeAt(now)), cancellationToken));
+    }
 
+    private NotificationPurge PurgeAt(DateTime now) =>
+        new(now - options.Value.ReadNotifications, now - options.Value.UnreadNotifications, now - options.Value.ModerationNotifications);
+
+    private void Report(string step, Result<int> result)
+    {
         if (result.IsFailure)
         {
-            logger.LogWarning("Social retention sweep reported {ErrorCode}", result.Error.Code);
+            logger.LogWarning("Social retention sweep step {Step} reported {ErrorCode}", step, result.Error.Code);
             return;
         }
 
-        logger.LogInformation("Social retention sweep anonymized {Notifiers} notifiers", result.Value);
+        logger.LogInformation("Social retention sweep {Step}: {Count}", step, result.Value);
     }
 }

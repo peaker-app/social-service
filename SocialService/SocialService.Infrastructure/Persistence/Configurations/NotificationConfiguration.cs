@@ -27,5 +27,9 @@ internal sealed class NotificationConfiguration : EntityConfiguration<Notificati
 
         builder.HasIndex(notification => new { notification.RecipientId, notification.Id }, "ix_notifications_recipient")
             .IsDescending(false, true);
+        builder.HasIndex(notification => notification.RecipientId, "ix_notifications_unread")
+            .HasFilter("read_at_utc IS NULL");
+        builder.HasIndex(notification => notification.ActorId, "ix_notifications_actor")
+            .HasFilter("actor_id IS NOT NULL");
     }
 }

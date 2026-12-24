@@ -35,4 +35,19 @@ public sealed class Notification : AggregateRoot
             SubjectId = actionId,
             Payload = payload
         };
+
+    public static Notification FromActor(NotificationDraft draft) =>
+        new(Guid.CreateVersion7(), draft.RecipientId, draft.Type)
+        {
+            ActorId = draft.ActorId,
+            SubjectType = draft.Subject.Type,
+            SubjectId = draft.Subject.Id,
+            Payload = draft.Payload
+        };
+
+    public bool IsRead => ReadAtUtc is not null;
+
+    public bool IsDirectedToItsActor => ActorId == RecipientId;
+
+    public void MarkRead(DateTime readAtUtc) => ReadAtUtc ??= readAtUtc;
 }

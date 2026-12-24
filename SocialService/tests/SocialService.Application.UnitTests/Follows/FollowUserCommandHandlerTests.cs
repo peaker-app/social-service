@@ -1,3 +1,5 @@
+using SocialService.Application.Notifications;
+using SocialService.Domain.Notifications;
 using Common.Application.Abstractions;
 using Common.Domain.Results;
 using FluentAssertions;
@@ -23,6 +25,7 @@ public sealed class FollowUserCommandHandlerTests
     private readonly IFollowRepository _follows = Substitute.For<IFollowRepository>();
     private readonly IBlockRepository _blocks = Substitute.For<IBlockRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
     private readonly FollowUserCommandHandler _handler;
 
     public FollowUserCommandHandlerTests()
@@ -30,7 +33,7 @@ public sealed class FollowUserCommandHandlerTests
         IDateTimeProvider clock = Substitute.For<IDateTimeProvider>();
         clock.UtcNow.Returns(Now);
         _handler = new FollowUserCommandHandler(
-            new ActiveAccountGuard(_deletedUsers), _profiles, _blocks, _follows, _unitOfWork, clock);
+            new ActiveAccountGuard(_deletedUsers), _profiles, _blocks, _follows, new Notifier(_notifications), _unitOfWork, clock);
     }
 
     [Fact]
