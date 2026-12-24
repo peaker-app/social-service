@@ -10,7 +10,7 @@ using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence.Repositories;
 
-internal sealed class FeedReader(SocialDbContext context) : IFeedReader
+internal sealed partial class FeedReader(SocialDbContext context) : IFeedReader
 {
     public Task<IReadOnlyList<FeedItemResponse>> ListAsync(FeedPageRequest request, CancellationToken cancellationToken) =>
         PageAsync(After(ListableFor(request.ViewerId), request.After), request.ViewerId, request.Take, cancellationToken);
@@ -68,7 +68,7 @@ internal sealed class FeedReader(SocialDbContext context) : IFeedReader
                 membership.ClubId == request.ClubId
                 && membership.UserId == ascent.UserId
                 && membership.Status == ClubMembershipStatus.Active))
-            .Where(ClubActivityVisibility.VisibleTo(context, request.ViewerId));
+            .Where(FeedAscentVisibility.VisibleTo(context, request.ViewerId));
 
     private static IQueryable<FeedAscent> After(IQueryable<FeedAscent> source, FeedCursor? cursor) =>
         cursor is null

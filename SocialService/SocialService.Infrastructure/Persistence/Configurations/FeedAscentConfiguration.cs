@@ -10,6 +10,9 @@ internal sealed class FeedAscentConfiguration : EntityConfiguration<FeedAscent>
     private const string ListableFilter =
         "NOT is_deleted AND moderation_status = 'Visible' AND visibility <> 'Private' AND registered_at_utc IS NOT NULL";
 
+    private const string NotPrivateFilter =
+        "NOT is_deleted AND moderation_status = 'Visible' AND visibility <> 'Private'";
+
     private const string PublicFilter =
         "NOT is_deleted AND moderation_status = 'Visible' AND visibility = 'Public'";
 
@@ -56,6 +59,8 @@ internal sealed class FeedAscentConfiguration : EntityConfiguration<FeedAscent>
             .HasFilter(ListableFilter);
         builder.HasIndex(ascent => new { ascent.UserId, ascent.PeakId }, "ix_feed_ascents_public_peak")
             .HasFilter(PublicFilter);
+        builder.HasIndex(ascent => new { ascent.UserId, ascent.PeakId }, "ix_feed_ascents_user_peak")
+            .HasFilter(NotPrivateFilter);
         builder.HasIndex(ascent => ascent.PeakId, "ix_feed_ascents_peak");
     }
 }

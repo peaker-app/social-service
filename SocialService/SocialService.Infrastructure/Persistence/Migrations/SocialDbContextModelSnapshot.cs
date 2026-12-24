@@ -378,6 +378,9 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                     b.HasIndex(new[] { "UserId", "PeakId" }, "ix_feed_ascents_public_peak")
                         .HasFilter("NOT is_deleted AND moderation_status = 'Visible' AND visibility = 'Public'");
 
+                    b.HasIndex(new[] { "UserId", "PeakId" }, "ix_feed_ascents_user_peak")
+                        .HasFilter("NOT is_deleted AND moderation_status = 'Visible' AND visibility <> 'Private'");
+
                     b.HasIndex(new[] { "UserId", "RegisteredAtUtc", "Id" }, "ix_feed_ascents_user_registered")
                         .IsDescending(false, true, true)
                         .HasFilter("NOT is_deleted AND moderation_status = 'Visible' AND visibility <> 'Private' AND registered_at_utc IS NOT NULL");
