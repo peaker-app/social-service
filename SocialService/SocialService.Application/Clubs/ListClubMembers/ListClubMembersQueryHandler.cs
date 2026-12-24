@@ -20,7 +20,7 @@ internal sealed class ListClubMembersQueryHandler(IClubRepository clubRepository
 
         Club? club = await clubRepository.GetAsync(query.ClubId, cancellationToken);
 
-        if (club is null || !club.IsVisibleTo(query.RequesterId) || !club.ShowsContentTo(query.RequesterId))
+        if (club is null || !club.IsReadableBy(query.RequesterId))
         {
             return Result.Failure<PagedResult<ClubMemberResponse>>(ClubErrors.NotFound);
         }

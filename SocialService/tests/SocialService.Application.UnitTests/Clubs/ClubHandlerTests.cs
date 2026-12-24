@@ -25,6 +25,7 @@ public sealed class ClubHandlerTests
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly IDateTimeProvider _clock = Substitute.For<IDateTimeProvider>();
     private readonly IClubAvatarUrlSigner _signer = Substitute.For<IClubAvatarUrlSigner>();
+    private readonly IClubReader _reader = Substitute.For<IClubReader>();
 
     public ClubHandlerTests() => _clock.UtcNow.Returns(Now);
 
@@ -116,10 +117,32 @@ public sealed class ClubHandlerTests
             new ClubDraft("Montañeros", null, "Secreta", ClubVisibility.Private, ClubJoinPolicy.Request), Creator, Now).Value;
         _clubs.GetBySlugAsync(club.Slug, Arg.Any<CancellationToken>()).Returns(club);
 
-        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs, _signer)
+        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs, _reader, _signer)
             .Handle(new GetClubQuery(club.Slug, Guid.CreateVersion7()), CancellationToken.None);
 
-        result.Value.Should().BeEquivalentTo(new { IsCardOnly = true, Description = (string?)null, MyRole = (string?)null, MemberCount = 1 });
+        result.Value.Should().BeEquivalentTo(new
+        {
+            IsCardOnly = true,
+            Description = (string?)null,
+            MyRole = (string?)null,
+            MemberCount = 1,
+            TotalAscents = 0,
+            DistinctPeaks = 0
+        });
+        await _reader.DidNotReceive().GetStatsAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Get_APublicClub_ReturnsItsRealFigures()
+    {
+        Club club = Stored("Montañeros");
+        _clubs.GetBySlugAsync(club.Slug, Arg.Any<CancellationToken>()).Returns(club);
+        _reader.GetStatsAsync(club.Id, Arg.Any<CancellationToken>()).Returns(new ClubStats(7, 3));
+
+        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs, _reader, _signer)
+            .Handle(new GetClubQuery(club.Slug, null), CancellationToken.None);
+
+        result.Value.Should().BeEquivalentTo(new { TotalAscents = 7, DistinctPeaks = 3, IsCardOnly = false });
     }
 
     [Fact]
@@ -129,7 +152,7 @@ public sealed class ClubHandlerTests
         club.Hide();
         _clubs.GetBySlugAsync(club.Slug, Arg.Any<CancellationToken>()).Returns(club);
 
-        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs, _signer)
+        Result<ClubDetailResponse> result = await new GetClubQueryHandler(_clubs, _reader, _signer)
             .Handle(new GetClubQuery(club.Slug, null), CancellationToken.None);
 
         result.Error.Should().Be(ClubErrors.NotFound);

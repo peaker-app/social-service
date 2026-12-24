@@ -257,6 +257,8 @@ public sealed class Club : AggregateRoot, IModeratable
 
     public bool ShowsContentTo(Guid? viewerId) => !IsPrivate || IsActiveMember(viewerId);
 
+    public bool IsReadableBy(Guid? viewerId) => IsVisibleTo(viewerId) && ShowsContentTo(viewerId);
+
     public void Hide() => ModerationStatus = ClubModerationStatus.Hidden;
 
     public void Restore() => ModerationStatus = ClubModerationStatus.Visible;

@@ -37,7 +37,7 @@ internal sealed class CreateClubCommandHandler(
         clubRepository.Add(club.Value);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        return club.Value.ToDetail(command.CreatorId, urlSigner);
+        return club.Value.ToDetail(command.CreatorId, ClubStats.None, urlSigner);
     }
 
     private async Task<Result> EnsureAllowedAsync(Club club, CancellationToken cancellationToken)

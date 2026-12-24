@@ -8,7 +8,7 @@ using SocialService.Domain.Profiles;
 
 namespace SocialService.Infrastructure.Persistence.Repositories;
 
-internal sealed class ClubReader(SocialDbContext context, IClubAvatarUrlSigner avatarSigner) : IClubReader
+internal sealed partial class ClubReader(SocialDbContext context, IClubAvatarUrlSigner avatarSigner) : IClubReader
 {
     public async Task<PagedResult<ClubCardResponse>> SearchAsync(ClubSearchRequest request, CancellationToken cancellationToken)
     {
@@ -56,12 +56,7 @@ internal sealed class ClubReader(SocialDbContext context, IClubAvatarUrlSigner a
 
     public async Task<PagedResult<ClubMemberResponse>> ListMembersAsync(ClubMemberListRequest request, CancellationToken cancellationToken)
     {
-        IQueryable<ClubMembership> members = context.Set<ClubMembership>().AsNoTracking()
-            .Where(membership => membership.ClubId == request.ClubId && membership.Status == ClubMembershipStatus.Active)
-            .Where(membership => membership.UserId == request.RequesterId || !context.Profiles.Any(profile =>
-                profile.Id == membership.UserId
-                && (profile.ModerationStatus == ProfileModerationStatus.Hidden
-                    || (!request.RequesterIsMember && profile.Visibility == ProfileVisibility.Private))));
+        IQueryable<ClubMembership> members = NameableMembers(request);
         int totalCount = await members.CountAsync(cancellationToken);
 
         List<ClubMemberResponse> items = await members
@@ -144,6 +139,14 @@ internal sealed class ClubReader(SocialDbContext context, IClubAvatarUrlSigner a
             .Select(row => row with { Card = row.Card with { AvatarUrl = avatarSigner.Sign(row.AvatarPublicId, row.Visibility) } })
             .OrderBy(row => row.Card.Name, StringComparer.CurrentCulture)];
     }
+
+    private IQueryable<ClubMembership> NameableMembers(ClubMemberListRequest request) =>
+        context.Set<ClubMembership>().AsNoTracking()
+            .Where(membership => membership.ClubId == request.ClubId && membership.Status == ClubMembershipStatus.Active)
+            .Where(membership => membership.UserId == request.RequesterId || !context.Profiles.Any(profile =>
+                profile.Id == membership.UserId
+                && (profile.ModerationStatus == ProfileModerationStatus.Hidden
+                    || (!request.RequesterIsMember && profile.Visibility == ProfileVisibility.Private))));
 
     private sealed record MembershipRow(
         ClubCardResponse Card,

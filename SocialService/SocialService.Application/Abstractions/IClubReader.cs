@@ -17,4 +17,10 @@ public interface IClubReader
     Task<MyClubsResponse> GetMineAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ClubMembershipExportResponse>> ListMembershipsAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<PagedResult<ClubPeakResponse>> ListPeaksAsync(Guid clubId, PageRequest page, CancellationToken cancellationToken);
+
+    Task<PagedResult<ClubPeakMemberResponse>> ListPeakMembersAsync(ClubPeakMemberListRequest request, CancellationToken cancellationToken);
+
+    Task<ClubStats> GetStatsAsync(Guid clubId, CancellationToken cancellationToken);
 }
