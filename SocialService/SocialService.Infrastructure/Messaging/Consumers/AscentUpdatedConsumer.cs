@@ -20,7 +20,10 @@ internal sealed class AscentUpdatedConsumer(
             message.PeakId,
             message.AscentDate,
             Enum.Parse<FeedVisibility>(message.Visibility),
-            Utc(message.OccurredAtUtc)));
+            Utc(message.OccurredAtUtc))
+        {
+            CompanionIds = message.CompanionIds
+        });
 
     protected override string Describe(AscentUpdated message) =>
         $"No se pudo actualizar la ascensión {message.AscentId} en el feed";

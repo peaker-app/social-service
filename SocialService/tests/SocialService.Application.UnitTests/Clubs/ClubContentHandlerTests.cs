@@ -150,5 +150,5 @@ public sealed class ClubContentHandlerTests
 
     private static FeedItemResponse Item(DateTime registeredAt) =>
         new(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "Aneto", 3404,
-            new DateOnly(2026, 7, 1), "Public", registeredAt, 0, 0, false);
+            new DateOnly(2026, 7, 1), "Public", registeredAt, 0, 0, false, []);
 }

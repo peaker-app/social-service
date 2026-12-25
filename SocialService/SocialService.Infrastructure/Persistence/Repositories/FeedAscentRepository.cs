@@ -14,5 +14,10 @@ internal sealed class FeedAscentRepository(SocialDbContext context) : IFeedAscen
     public async Task<IReadOnlyList<FeedAscent>> ListByPeakAsync(Guid peakId, CancellationToken cancellationToken) =>
         await context.FeedAscents.Where(ascent => ascent.PeakId == peakId).ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<FeedAscent>> ListTaggingAsync(Guid companionId, CancellationToken cancellationToken) =>
+        await context.FeedAscents
+            .Where(ascent => ascent.Companions.Any(companion => companion.UserId == companionId))
+            .ToListAsync(cancellationToken);
+
     public void Add(FeedAscent ascent) => context.FeedAscents.Add(ascent);
 }

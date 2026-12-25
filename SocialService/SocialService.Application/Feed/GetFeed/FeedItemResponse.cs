@@ -11,4 +11,5 @@ public sealed record FeedItemResponse(
     DateTime RegisteredAtUtc,
     int KudosCount,
     int CommentCount,
-    bool HasKudoed);
+    bool HasKudoed,
+    IReadOnlyList<Guid> CompanionIds);

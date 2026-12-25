@@ -76,5 +76,5 @@ public sealed class GetFeedQueryHandlerTests
 
     private static FeedItemResponse Item(DateTime registeredAtUtc) =>
         new(Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), "Aneto", 3404,
-            new DateOnly(2026, 7, 1), "Public", registeredAtUtc, 0, 0, false);
+            new DateOnly(2026, 7, 1), "Public", registeredAtUtc, 0, 0, false, []);
 }

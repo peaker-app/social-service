@@ -400,6 +400,23 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                     b.ToTable("feed_ascents", (string)null);
                 });
 
+            modelBuilder.Entity("SocialService.Domain.FeedAscents.FeedAscentCompanion", b =>
+                {
+                    b.Property<Guid>("AscentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("ascent_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("AscentId", "UserId");
+
+                    b.HasIndex(new[] { "UserId", "AscentId" }, "ix_feed_ascent_companions_user");
+
+                    b.ToTable("feed_ascent_companions", (string)null);
+                });
+
             modelBuilder.Entity("SocialService.Domain.Follows.Follow", b =>
                 {
                     b.Property<Guid>("Id")
@@ -849,9 +866,23 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("SocialService.Domain.FeedAscents.FeedAscentCompanion", b =>
+                {
+                    b.HasOne("SocialService.Domain.FeedAscents.FeedAscent", null)
+                        .WithMany("Companions")
+                        .HasForeignKey("AscentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("SocialService.Domain.Clubs.Club", b =>
                 {
                     b.Navigation("Memberships");
+                });
+
+            modelBuilder.Entity("SocialService.Domain.FeedAscents.FeedAscent", b =>
+                {
+                    b.Navigation("Companions");
                 });
 #pragma warning restore 612, 618
         }

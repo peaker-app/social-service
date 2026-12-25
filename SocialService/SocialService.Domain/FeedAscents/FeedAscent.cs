@@ -5,6 +5,8 @@ namespace SocialService.Domain.FeedAscents;
 
 public sealed class FeedAscent : AggregateRoot, IModeratable
 {
+    private readonly List<FeedAscentCompanion> _companions = [];
+
     private FeedAscent()
     {
     }
@@ -36,6 +38,10 @@ public sealed class FeedAscent : AggregateRoot, IModeratable
 
     public DateTime LastEventAtUtc { get; private set; }
 
+    public IReadOnlyCollection<FeedAscentCompanion> Companions => _companions;
+
+    public IReadOnlyList<Guid> CompanionIds => [.. _companions.Select(companion => companion.UserId)];
+
     public bool IsListable =>
         !IsDeleted && RegisteredAtUtc is not null && PeakName is not null
         && ModerationStatus is FeedModerationStatus.Visible;
@@ -56,8 +62,13 @@ public sealed class FeedAscent : AggregateRoot, IModeratable
         return ascent;
     }
 
-    public static FeedAscent Tombstone(Guid ascentId, Guid userId, DateTime occurredAtUtc) =>
-        new(ascentId, userId, occurredAtUtc) { IsDeleted = true };
+    public static FeedAscent Tombstone(Guid ascentId, Guid userId, DateTime occurredAtUtc)
+    {
+        FeedAscent ascent = new(ascentId, userId, occurredAtUtc);
+        ascent.MarkDeleted();
+
+        return ascent;
+    }
 
     public void ApplyRegistration(FeedAscentRegistration registration)
     {
@@ -90,7 +101,7 @@ public sealed class FeedAscent : AggregateRoot, IModeratable
 
     public void ApplyDeletion(DateTime occurredAtUtc)
     {
-        IsDeleted = true;
+        MarkDeleted();
         LastEventAtUtc = occurredAtUtc > LastEventAtUtc ? occurredAtUtc : LastEventAtUtc;
     }
 
@@ -100,7 +111,18 @@ public sealed class FeedAscent : AggregateRoot, IModeratable
         PeakAltitudeMeters = altitudeMeters;
     }
 
-    public void MarkDeleted() => IsDeleted = true;
+    public void MarkDeleted()
+    {
+        IsDeleted = true;
+        _companions.Clear();
+    }
+
+    public bool IsCompanion(Guid? userId) => userId is Guid id && _companions.Exists(companion => companion.UserId == id);
+
+    public bool RemoveCompanion(Guid userId) => _companions.RemoveAll(companion => companion.UserId == userId) > 0;
+
+    public FeedAudience WithCompanionAccess(FeedAudience audience, Guid? viewerId) =>
+        audience is FeedAudience.Stranger && IsCompanion(viewerId) ? FeedAudience.Follower : audience;
 
     public void Hide() => ModerationStatus = FeedModerationStatus.Hidden;
 
@@ -128,5 +150,14 @@ public sealed class FeedAscent : AggregateRoot, IModeratable
         PeakId = change.PeakId;
         AscentDate = change.AscentDate;
         Visibility = change.Visibility;
+        ReplaceCompanions(change.CompanionIds);
+    }
+
+    private void ReplaceCompanions(IReadOnlyList<Guid> companionIds)
+    {
+        HashSet<Guid> wanted = [.. companionIds.Where(id => id != UserId)];
+        _companions.RemoveAll(companion => !wanted.Contains(companion.UserId));
+        wanted.ExceptWith(_companions.Select(companion => companion.UserId));
+        _companions.AddRange(wanted.Select(userId => FeedAscentCompanion.Of(Id, userId)));
     }
 }

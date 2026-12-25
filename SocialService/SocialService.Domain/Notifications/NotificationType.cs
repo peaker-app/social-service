@@ -9,5 +9,6 @@ public enum NotificationType
     KudoReceived = 4,
     CommentReceived = 5,
     ClubJoinRequested = 6,
-    ClubInvitation = 7
+    ClubInvitation = 7,
+    CompanionTagged = 8
 }

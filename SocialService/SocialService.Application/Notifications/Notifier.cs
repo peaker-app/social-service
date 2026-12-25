@@ -50,6 +50,16 @@ internal sealed class Notifier(INotificationRepository notificationRepository)
                 Serialize(new { ascentId = ascent.Id, peakName = ascent.PeakName })),
             cancellationToken);
 
+    public Task CompanionTaggedAsync(FeedAscent ascent, Guid companionId, CancellationToken cancellationToken) =>
+        NotifyAsync(
+            new NotificationDraft(
+                companionId,
+                NotificationType.CompanionTagged,
+                ascent.UserId,
+                new NotificationSubject(NotificationSubjectType.Ascent, ascent.Id),
+                Serialize(new { peakName = ascent.PeakName })),
+            cancellationToken);
+
     public async Task JoinRequestedAsync(Club club, Guid requesterId, CancellationToken cancellationToken)
     {
         foreach (Guid managerId in club.ManagerIds)

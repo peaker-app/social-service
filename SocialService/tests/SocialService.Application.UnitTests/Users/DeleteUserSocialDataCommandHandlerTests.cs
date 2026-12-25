@@ -44,6 +44,7 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         _follows.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Follow>());
         _blocks.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Block>());
         _feedAscents.ListByUserAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<FeedAscent>());
+        _feedAscents.ListTaggingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<FeedAscent>());
         _kudos.ListGivenByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Kudo>());
         _comments.ListWrittenByAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Comment>());
         _clubs.ListWithMembershipOfAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<Club>());
@@ -127,6 +128,23 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
         await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
 
         ascent.IsDeleted.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Handle_RemovesTheUserFromTheAscentsTheyAreTaggedIn()
+    {
+        Guid userId = Guid.CreateVersion7();
+        Guid other = Guid.CreateVersion7();
+        FeedAscent ascent = FeedAscent.FromChange(new FeedAscentChange(
+            Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), new DateOnly(2026, 7, 1), FeedVisibility.Public, Now)
+        {
+            CompanionIds = [userId, other]
+        });
+        _feedAscents.ListTaggingAsync(userId, Arg.Any<CancellationToken>()).Returns([ascent]);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        ascent.CompanionIds.Should().Equal(other);
     }
 
     [Fact]
