@@ -30,7 +30,8 @@ internal sealed class NotificationVisibility(SocialDbContext context)
             KudoStillThere(),
             CommentStillThere(),
             JoinRequestPending(),
-            InvitationPending());
+            InvitationPending(),
+            CompanionStillTagged());
 
     private Expression<Func<Notification, bool>> FollowRequestPending() =>
         notification => notification.Type == NotificationType.FollowRequested
@@ -64,6 +65,15 @@ internal sealed class NotificationVisibility(SocialDbContext context)
                     && !ascent.IsDeleted
                     && ascent.ModerationStatus == FeedModerationStatus.Visible
                     && ascent.Visibility != FeedVisibility.Private));
+
+    private Expression<Func<Notification, bool>> CompanionStillTagged() =>
+        notification => notification.Type == NotificationType.CompanionTagged
+            && context.FeedAscents.Any(ascent => ascent.Id == notification.SubjectId
+                && !ascent.IsDeleted
+                && ascent.ModerationStatus == FeedModerationStatus.Visible
+                && ascent.Visibility != FeedVisibility.Private
+                && ascent.UserId == notification.ActorId
+                && ascent.Companions.Any(companion => companion.UserId == notification.RecipientId));
 
     private Expression<Func<Notification, bool>> JoinRequestPending() =>
         notification => notification.Type == NotificationType.ClubJoinRequested

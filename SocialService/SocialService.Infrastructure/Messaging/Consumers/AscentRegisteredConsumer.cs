@@ -21,7 +21,10 @@ internal sealed class AscentRegisteredConsumer(
                 message.PeakId,
                 message.AscentDate,
                 Enum.Parse<FeedVisibility>(message.Visibility),
-                Utc(message.OccurredAtUtc)),
+                Utc(message.OccurredAtUtc))
+            {
+                CompanionIds = message.CompanionIds
+            },
             new FeedPeak(message.PeakId, message.PeakName, message.PeakAltitudeM),
             Utc(message.RegisteredAtUtc ?? message.OccurredAtUtc)));
 

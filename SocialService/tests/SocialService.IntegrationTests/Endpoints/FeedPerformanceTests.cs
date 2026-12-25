@@ -16,9 +16,10 @@ public sealed class FeedPerformanceTests(SocialServiceApiFactory factory, ITestO
     private const int Followed = 500;
     private const int Runs = 20;
     private const int PageSize = 21;
+    private const int TaggedEvery = 10;
 
     [Fact]
-    public async Task Feed_WithFiftyThousandAscentsAndFiveHundredFollowed_StaysWellUnderTheBudget()
+    public async Task Feed_WithFiftyThousandAscentsFiveHundredFollowedAndTags_StaysWellUnderTheBudget()
     {
         Guid viewer = Guid.CreateVersion7();
         string seed = viewer.ToString("N");
@@ -57,7 +58,30 @@ public sealed class FeedPerformanceTests(SocialServiceApiFactory factory, ITestO
             FROM generate_series(0, {Followed - 1}) AS g
             """);
 
-        await factory.ExecuteSqlAsync("ANALYZE feed_ascents; ANALYZE follows;");
+        await SeedTagsAsync(viewer, seed);
+        await factory.ExecuteSqlAsync("ANALYZE feed_ascents; ANALYZE follows; ANALYZE feed_ascent_companions; ANALYZE profile_directory;");
+    }
+
+    private async Task SeedTagsAsync(Guid viewer, string seed)
+    {
+        await factory.ExecuteSqlAsync($"""
+            INSERT INTO profile_directory (user_id, visibility, last_event_at_utc, created_at_utc, updated_at_utc)
+            SELECT md5('{seed}' || g)::uuid, 'Public', now(), now(), now()
+            FROM generate_series(0, {Authors - 1}) AS g
+            """);
+
+        await factory.ExecuteSqlAsync($"""
+            INSERT INTO feed_ascent_companions (ascent_id, user_id)
+            SELECT tagged.ascent_id,
+                CASE WHEN tagged.n % 100 = 0 AND k = 1 THEN '{viewer}'::uuid
+                    ELSE md5('{seed}' || ((tagged.n * 7 + k * 613) % {Authors}))::uuid END
+            FROM (SELECT a.ascent_id, row_number() OVER (ORDER BY a.ascent_id) AS n
+                FROM feed_ascents a
+                WHERE a.visibility <> 'Private'
+                    AND a.user_id IN (SELECT md5('{seed}' || g)::uuid FROM generate_series(0, {Authors - 1}) AS g)) AS tagged,
+                generate_series(1, 3) AS k
+            WHERE tagged.n % {TaggedEvery} = 0
+            """);
     }
 
     private async Task<IReadOnlyList<FeedItemResponse>> ReadAsync(Guid viewer, FeedCursor? after)

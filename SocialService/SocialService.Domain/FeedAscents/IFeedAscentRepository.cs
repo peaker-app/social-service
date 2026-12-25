@@ -8,5 +8,7 @@ public interface IFeedAscentRepository
 
     Task<IReadOnlyList<FeedAscent>> ListByPeakAsync(Guid peakId, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<FeedAscent>> ListTaggingAsync(Guid companionId, CancellationToken cancellationToken);
+
     void Add(FeedAscent ascent);
 }

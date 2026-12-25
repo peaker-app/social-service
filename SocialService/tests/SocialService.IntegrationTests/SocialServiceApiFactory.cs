@@ -34,11 +34,27 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
 
     private const string ExplainFeedSql = """
         EXPLAIN (ANALYZE, BUFFERS)
-        SELECT a.* FROM feed_ascents a
-        WHERE NOT a.is_deleted AND a.moderation_status = 'Visible' AND a.visibility <> 'Private'
-          AND a.registered_at_utc IS NOT NULL AND a.peak_name IS NOT NULL
-          AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = @viewer AND f.followee_id = a.user_id AND f.status = 'Accepted')
-        ORDER BY a.registered_at_utc DESC, a.ascent_id DESC
+        SELECT u.* FROM (
+          SELECT a.* FROM feed_ascents a
+          WHERE NOT a.is_deleted AND a.moderation_status = 'Visible' AND a.visibility <> 'Private'
+            AND a.registered_at_utc IS NOT NULL AND a.peak_name IS NOT NULL
+            AND EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = @viewer AND f.followee_id = a.user_id AND f.status = 'Accepted')
+          UNION ALL
+          SELECT DISTINCT t.* FROM feed_ascent_companions c
+          JOIN LATERAL (
+            SELECT a.* FROM feed_ascents a
+            WHERE a.ascent_id = c.ascent_id AND NOT a.is_deleted AND a.moderation_status = 'Visible'
+              AND a.visibility <> 'Private' AND a.registered_at_utc IS NOT NULL AND a.peak_name IS NOT NULL
+            ORDER BY a.ascent_id LIMIT 1) t ON TRUE
+          WHERE (c.user_id = @viewer OR c.user_id IN (SELECT f.followee_id FROM follows f WHERE f.follower_id = @viewer AND f.status = 'Accepted'))
+            AND t.user_id <> @viewer
+            AND t.user_id NOT IN (SELECT f.followee_id FROM follows f WHERE f.follower_id = @viewer AND f.status = 'Accepted')
+            AND (c.user_id = @viewer OR (t.visibility = 'Public'
+              AND EXISTS (SELECT 1 FROM profile_directory p WHERE p.user_id = t.user_id AND p.visibility = 'Public')))
+            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = t.user_id AND b.blocked_id = c.user_id)
+            AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = c.user_id AND b.blocked_id = t.user_id)
+        ) u
+        ORDER BY u.registered_at_utc DESC, u.ascent_id DESC
         LIMIT @limit
         """;
 

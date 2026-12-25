@@ -36,6 +36,20 @@ internal sealed class FeedAscentConfiguration : EntityConfiguration<FeedAscent>
 
         ConfigureStatuses(builder);
         ConfigureIndexes(builder);
+        ConfigureCompanions(builder);
+    }
+
+    private static void ConfigureCompanions(EntityTypeBuilder<FeedAscent> builder)
+    {
+        builder.HasMany(ascent => ascent.Companions)
+            .WithOne()
+            .HasForeignKey(companion => companion.AscentId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(ascent => ascent.Companions)
+            .HasField("_companions")
+            .UsePropertyAccessMode(PropertyAccessMode.Field)
+            .AutoInclude();
     }
 
     private static void ConfigureStatuses(EntityTypeBuilder<FeedAscent> builder)

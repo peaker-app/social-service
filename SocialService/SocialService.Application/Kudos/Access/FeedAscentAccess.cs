@@ -25,7 +25,9 @@ internal sealed class FeedAscentAccess(
             return Result.Failure<FeedAscent>(SocialErrors.AscentNotFound);
         }
 
-        FeedAudience audience = await AudienceAsync(ascent.UserId, viewerId, cancellationToken);
+        FeedAudience audience = ascent.WithCompanionAccess(
+            await AudienceAsync(ascent.UserId, viewerId, cancellationToken),
+            viewerId);
         SocialProfile? owner = audience is FeedAudience.Owner
             ? null
             : await profileRepository.GetByUserIdAsync(ascent.UserId, cancellationToken);

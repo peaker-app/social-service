@@ -6,4 +6,7 @@ public sealed record FeedAscentChange(
     Guid PeakId,
     DateOnly AscentDate,
     FeedVisibility Visibility,
-    DateTime OccurredAtUtc);
+    DateTime OccurredAtUtc)
+{
+    public IReadOnlyList<Guid> CompanionIds { get; init; } = [];
+}

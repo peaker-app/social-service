@@ -16,8 +16,10 @@ internal static class FeedAscentVisibility
                     profile.Id == ascent.UserId
                     && profile.ModerationStatus != ProfileModerationStatus.Hidden
                     && ((ascent.Visibility == FeedVisibility.Public && profile.Visibility == ProfileVisibility.Public)
-                        || (ascent.Visibility != FeedVisibility.Private && context.Follows.Any(follow =>
-                            follow.FollowerId == viewerId
-                            && follow.FolloweeId == ascent.UserId
-                            && follow.Status == FollowStatus.Accepted)))));
+                        || (ascent.Visibility != FeedVisibility.Private
+                            && (ascent.Companions.Any(companion => companion.UserId == viewerId)
+                                || context.Follows.Any(follow =>
+                                    follow.FollowerId == viewerId
+                                    && follow.FolloweeId == ascent.UserId
+                                    && follow.Status == FollowStatus.Accepted))))));
 }

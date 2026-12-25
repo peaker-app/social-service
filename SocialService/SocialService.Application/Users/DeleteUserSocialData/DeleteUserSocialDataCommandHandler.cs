@@ -38,6 +38,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         await RemoveFollowsAsync(command.UserId, cancellationToken);
         await RemoveBlocksAsync(command.UserId, cancellationToken);
         await TombstoneFeedAscentsAsync(command.UserId, cancellationToken);
+        await RemoveTagsAsync(command.UserId, cancellationToken);
         await RemoveGivenKudosAsync(command.UserId, cancellationToken);
         await RemoveWrittenCommentsAsync(command.UserId, cancellationToken);
         await LeaveClubsAsync(command.UserId, cancellationToken);
@@ -109,6 +110,14 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         foreach (FeedAscent ascent in await feedAscentRepository.ListByUserAsync(userId, cancellationToken))
         {
             ascent.MarkDeleted();
+        }
+    }
+
+    private async Task RemoveTagsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (FeedAscent ascent in await feedAscentRepository.ListTaggingAsync(userId, cancellationToken))
+        {
+            ascent.RemoveCompanion(userId);
         }
     }
 
