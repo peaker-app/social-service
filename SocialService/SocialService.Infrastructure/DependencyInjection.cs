@@ -21,6 +21,8 @@ using SocialService.Domain.Moderation;
 using SocialService.Domain.Moderation.Events;
 using SocialService.Domain.Notifications;
 using SocialService.Infrastructure.Mail;
+using SocialService.Infrastructure.Push;
+using SocialService.Domain.PushDevices;
 using SocialService.Infrastructure.Maintenance;
 using Microsoft.Extensions.Hosting;
 using SocialService.Infrastructure.Messaging;
@@ -62,6 +64,7 @@ public static class DependencyInjection
         services.AddClubAvatars(configuration);
         services.AddModerationMail(configuration);
         services.AddDataRetention(configuration);
+        services.AddPush(configuration);
 
         return services;
     }
@@ -104,10 +107,28 @@ public static class DependencyInjection
         services.AddScoped<IChallengeBadgeRepository, ChallengeBadgeRepository>();
         services.AddScoped<IChallengeReader, ChallengeReader>();
         services.AddScoped<IChallengeAscentReader, ChallengeAscentReader>();
+        services.AddScoped<IPushDeviceRepository, PushDeviceRepository>();
+        services.AddScoped<IPushContentReader, PushContentReader>();
         services.AddMemoryCache();
         services.AddScoped<SuggestionScorer>();
         services.AddScoped<ISuggestionScorer, CachedSuggestionScorer>();
         services.AddScoped<ISuggestionReader, SuggestionReader>();
+    }
+
+    private static void AddPush(this IServiceCollection services, IConfiguration configuration)
+    {
+        IConfigurationSection section = configuration.GetSection(PushOptions.SectionName);
+        services.Configure<PushOptions>(section);
+
+        if (section.Get<PushOptions>()?.IsConfigured is true)
+        {
+            services.AddSingleton<IFcmAccessTokenSource, FcmAccessTokenSource>();
+            services.AddHttpClient<IPushSender, FcmPushSender>();
+        }
+        else
+        {
+            services.AddSingleton<IPushSender, DisabledPushSender>();
+        }
     }
 
     private static void AddModerationMail(this IServiceCollection services, IConfiguration configuration)

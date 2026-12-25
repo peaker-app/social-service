@@ -31,6 +31,7 @@ internal sealed class SocialProfileConfiguration : EntityConfiguration<SocialPro
         builder.Property(profile => profile.LastEventAtUtc).HasColumnName("last_event_at_utc").IsRequired();
 
         builder.Property(profile => profile.CountryCode).HasColumnName("country_code").HasMaxLength(2).IsFixedLength();
+        builder.Property(profile => profile.DisplayName).HasColumnName("display_name").HasMaxLength(60);
         builder.HasIndex(profile => profile.CountryCode, "ix_profile_directory_country").HasFilter("country_code IS NOT NULL");
     }
 }

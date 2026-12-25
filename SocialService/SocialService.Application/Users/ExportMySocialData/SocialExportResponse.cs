@@ -21,4 +21,5 @@ public sealed record SocialExportResponse(
     IReadOnlyList<DismissedSuggestionResponse> DismissedSuggestions,
     bool SuggestMe,
     IReadOnlyList<ChallengeParticipationExportResponse> Challenges,
-    IReadOnlyList<BadgeResponse> Badges);
+    IReadOnlyList<BadgeResponse> Badges,
+    IReadOnlyList<PushDeviceExportResponse> PushDevices);

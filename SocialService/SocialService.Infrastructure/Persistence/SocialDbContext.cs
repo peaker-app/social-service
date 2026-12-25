@@ -13,6 +13,7 @@ using SocialService.Domain.Kudos;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
+using SocialService.Domain.PushDevices;
 using SocialService.Domain.Suggestions;
 
 namespace SocialService.Infrastructure.Persistence;
@@ -50,6 +51,8 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
     public DbSet<ChallengeParticipation> ChallengeParticipations => Set<ChallengeParticipation>();
 
     public DbSet<ChallengeBadge> ChallengeBadges => Set<ChallengeBadge>();
+
+    public DbSet<PushDevice> PushDevices => Set<PushDevice>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

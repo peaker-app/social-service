@@ -13,6 +13,7 @@ public sealed class SocialProfile : AggregateRoot, IModeratable
     {
         Visibility = snapshot.Visibility;
         CountryCode = snapshot.CountryCode;
+        DisplayName = snapshot.DisplayName;
         LastEventAtUtc = snapshot.OccurredAtUtc;
         ModerationStatus = ProfileModerationStatus.Visible;
     }
@@ -20,6 +21,8 @@ public sealed class SocialProfile : AggregateRoot, IModeratable
     public ProfileVisibility Visibility { get; private set; }
 
     public string? CountryCode { get; private set; }
+
+    public string? DisplayName { get; private set; }
 
     public DateTime LastEventAtUtc { get; private set; }
 
@@ -44,6 +47,7 @@ public sealed class SocialProfile : AggregateRoot, IModeratable
         bool becomesPublic = !IsPublic && snapshot.Visibility is ProfileVisibility.Public;
         Visibility = snapshot.Visibility;
         CountryCode = snapshot.CountryCode;
+        DisplayName = snapshot.DisplayName ?? DisplayName;
         LastEventAtUtc = snapshot.OccurredAtUtc;
 
         return becomesPublic;
