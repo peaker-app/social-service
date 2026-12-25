@@ -17,6 +17,7 @@ using SocialService.Application.Clubs.ListClubMembers;
 using SocialService.Application.Clubs.ListClubRequests;
 using SocialService.Application.Clubs.RejectClubRequest;
 using SocialService.Application.Clubs.RemoveClubMember;
+using SocialService.Application.Clubs.SetClubRankingVisibility;
 using SocialService.Application.Clubs.TransferClubOwnership;
 
 namespace SocialService.API.Controllers;
@@ -48,6 +49,13 @@ public sealed class ClubMembersController(ISender sender, IUserContext userConte
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Leave(Guid clubId, CancellationToken cancellationToken) =>
         (await sender.Send(new LeaveClubCommand(clubId, userContext.UserId), cancellationToken)).ToActionResult();
+
+    [HttpPut("members/me/ranking")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetRankingVisibility(Guid clubId, ClubRankingVisibilityRequest request, CancellationToken cancellationToken) =>
+        (await sender.Send(new SetClubRankingVisibilityCommand(clubId, userContext.UserId, request.Visible), cancellationToken)).ToActionResult();
 
     [HttpGet("members")]
     [AllowAnonymous]

@@ -23,4 +23,14 @@ internal sealed class BlockReader(SocialDbContext context) : IBlockReader
 
         return new PagedResult<BlockListItemResponse>(items, page.Page, page.Size, totalCount);
     }
+
+    public async Task<IReadOnlySet<Guid>> ListBlockersAmongAsync(
+        Guid blockedId,
+        IReadOnlyCollection<Guid> candidateIds,
+        CancellationToken cancellationToken) =>
+        (await context.Blocks.AsNoTracking()
+            .Where(block => block.BlockedId == blockedId && candidateIds.Contains(block.BlockerId))
+            .Select(block => block.BlockerId)
+            .ToListAsync(cancellationToken))
+        .ToHashSet();
 }

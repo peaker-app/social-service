@@ -65,5 +65,12 @@ public sealed class ClubContentController(ISender sender, IUserContext userConte
         (await sender.Send(new ListClubChallengeMembersQuery(clubId, challengeId, CurrentUserOrNull, request.ToPageRequest()), cancellationToken))
             .ToActionResult();
 
+    [HttpGet("ranking")]
+    [ProducesResponseType(typeof(ClubRankingResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Ranking(Guid clubId, [FromQuery] ClubRankingQueryRequest request, CancellationToken cancellationToken) =>
+        (await sender.Send(request.ToQuery(clubId, CurrentUserOrNull), cancellationToken)).ToActionResult();
+
     private Guid? CurrentUserOrNull => userContext.IsAuthenticated ? userContext.UserId : null;
 }

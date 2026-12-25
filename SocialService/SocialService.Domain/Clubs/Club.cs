@@ -182,6 +182,11 @@ public sealed class Club : AggregateRoot, IModeratable
             ? Done(_memberships.Remove(invitation))
             : Result.Failure(ClubErrors.InvitationNotFound);
 
+    public Result SetRankingVisibility(Guid userId, bool visible) =>
+        MembershipOf(userId) is { IsActive: true } membership
+            ? Done(() => membership.SetRankingVisibility(visible))
+            : Result.Failure(ClubErrors.MemberNotFound);
+
     public Result RemoveMember(Guid managerId, Guid userId)
     {
         ClubMembership? target = MembershipOf(userId);
