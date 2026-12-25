@@ -1,6 +1,7 @@
 using Common.Application.Pagination;
 using SocialService.Application.Clubs;
 using SocialService.Application.Users.ExportMySocialData;
+using SocialService.Domain.Rankings;
 
 namespace SocialService.Application.Abstractions;
 
@@ -23,4 +24,8 @@ public interface IClubReader
     Task<PagedResult<ClubPeakMemberResponse>> ListPeakMembersAsync(ClubPeakMemberListRequest request, CancellationToken cancellationToken);
 
     Task<ClubStats> GetStatsAsync(Guid clubId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<RankedValue>> ListRankingValuesAsync(Guid clubId, RankingScope scope, CancellationToken cancellationToken);
+
+    Task<long> GetRankingValueAsync(Guid clubId, Guid userId, RankingScope scope, CancellationToken cancellationToken);
 }

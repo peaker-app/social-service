@@ -24,6 +24,8 @@ public sealed class ClubMembership : Entity
 
     public DateTime? JoinedAtUtc { get; private set; }
 
+    public bool ShowInRanking { get; private set; } = true;
+
     public bool IsActive => Status is ClubMembershipStatus.Active;
 
     internal static ClubMembership Owner(Guid clubId, Guid userId, DateTime joinedAtUtc) =>
@@ -41,4 +43,6 @@ public sealed class ClubMembership : Entity
     }
 
     internal void ChangeRole(ClubRole role) => Role = role;
+
+    internal void SetRankingVisibility(bool visible) => ShowInRanking = visible;
 }

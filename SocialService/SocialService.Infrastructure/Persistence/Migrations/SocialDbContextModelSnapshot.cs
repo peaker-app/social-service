@@ -365,6 +365,10 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(20)")
                         .HasColumnName("role");
 
+                    b.Property<bool>("ShowInRanking")
+                        .HasColumnType("boolean")
+                        .HasColumnName("show_in_ranking");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(20)

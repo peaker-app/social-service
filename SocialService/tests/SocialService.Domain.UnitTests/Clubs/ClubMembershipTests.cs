@@ -244,6 +244,29 @@ public sealed class ClubMembershipTests
         club.ManagerIds.Should().BeEquivalentTo([Owner, admin]);
     }
 
+    [Fact]
+    public void SetRankingVisibility_AsAnActiveMember_TogglesIt()
+    {
+        Club club = Club_(ClubJoinPolicy.Open);
+        Guid user = Member(club);
+        club.MembershipOf(user)!.ShowInRanking.Should().BeTrue();
+
+        club.SetRankingVisibility(user, false).IsSuccess.Should().BeTrue();
+
+        club.MembershipOf(user)!.ShowInRanking.Should().BeFalse();
+    }
+
+    [Fact]
+    public void SetRankingVisibility_WithoutAnActiveMembership_IsMemberNotFound()
+    {
+        Club club = Club_(ClubJoinPolicy.Request);
+        Guid requester = Guid.CreateVersion7();
+        club.Join(requester, Now);
+
+        club.SetRankingVisibility(requester, false).Error.Should().Be(ClubErrors.MemberNotFound);
+        club.SetRankingVisibility(Guid.CreateVersion7(), true).Error.Should().Be(ClubErrors.MemberNotFound);
+    }
+
     private static Club Club_(ClubJoinPolicy policy) =>
         Club.Create(new ClubDraft("Montañeros", null, null, ClubVisibility.Public, policy), Owner, Now).Value;
 

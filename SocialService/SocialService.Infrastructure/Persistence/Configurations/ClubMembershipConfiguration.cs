@@ -24,6 +24,7 @@ internal sealed class ClubMembershipConfiguration : EntityConfiguration<ClubMemb
         builder.Property(membership => membership.Role).HasColumnName("role").HasConversion<string>().HasMaxLength(EnumLength).IsRequired();
         builder.Property(membership => membership.Status).HasColumnName("status").HasConversion<string>().HasMaxLength(EnumLength).IsRequired();
         builder.Property(membership => membership.JoinedAtUtc).HasColumnName("joined_at_utc");
+        builder.Property(membership => membership.ShowInRanking).HasColumnName("show_in_ranking").IsRequired();
 
         builder.HasIndex(membership => new { membership.ClubId, membership.UserId }, PairIndex).IsUnique();
         builder.HasIndex(membership => membership.UserId, "ix_club_memberships_user");

@@ -111,7 +111,7 @@ internal sealed partial class ClubReader(SocialDbContext context, IClubAvatarUrl
     public async Task<IReadOnlyList<ClubMembershipExportResponse>> ListMembershipsAsync(Guid userId, CancellationToken cancellationToken) =>
         [.. (await MembershipRowsAsync(userId, cancellationToken))
             .Select(row => new ClubMembershipExportResponse(
-                row.Card.Id, row.Card.Name, row.Role.ToString(), row.Status.ToString(), row.JoinedAtUtc))];
+                row.Card.Id, row.Card.Name, row.Role.ToString(), row.Status.ToString(), row.JoinedAtUtc, row.ShowInRanking))];
 
     private async Task<IReadOnlyList<MembershipRow>> MembershipRowsAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -131,6 +131,7 @@ internal sealed partial class ClubReader(SocialDbContext context, IClubAvatarUrl
                 membership.Status,
                 membership.JoinedAtUtc,
                 membership.CreatedAtUtc,
+                membership.ShowInRanking,
                 club.AvatarPublicId,
                 club.Visibility))
             .ToListAsync(cancellationToken);
@@ -149,6 +150,7 @@ internal sealed partial class ClubReader(SocialDbContext context, IClubAvatarUrl
         ClubMembershipStatus Status,
         DateTime? JoinedAtUtc,
         DateTime CreatedAtUtc,
+        bool ShowInRanking,
         string? AvatarPublicId,
         ClubVisibility Visibility);
 
