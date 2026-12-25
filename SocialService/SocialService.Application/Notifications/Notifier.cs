@@ -1,4 +1,5 @@
 using System.Text.Json;
+using SocialService.Domain.Challenges;
 using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.FeedAscents;
@@ -59,6 +60,19 @@ internal sealed class Notifier(INotificationRepository notificationRepository)
                 new NotificationSubject(NotificationSubjectType.Ascent, ascent.Id),
                 Serialize(new { peakName = ascent.PeakName })),
             cancellationToken);
+
+    public void ChallengeCompleted(Challenge challenge, Guid userId) =>
+        notificationRepository.Add(Notification.ChallengeCompleted(
+            userId,
+            challenge.Id,
+            Serialize(new
+            {
+                kind = challenge.Kind.ToString(),
+                target = challenge.Target,
+                minAltitudeMeters = challenge.MinAltitude,
+                year = challenge.Year,
+                month = challenge.Month
+            })));
 
     public async Task JoinRequestedAsync(Club club, Guid requesterId, CancellationToken cancellationToken)
     {

@@ -141,12 +141,7 @@ internal sealed partial class ClubReader(SocialDbContext context, IClubAvatarUrl
     }
 
     private IQueryable<ClubMembership> NameableMembers(ClubMemberListRequest request) =>
-        context.Set<ClubMembership>().AsNoTracking()
-            .Where(membership => membership.ClubId == request.ClubId && membership.Status == ClubMembershipStatus.Active)
-            .Where(membership => membership.UserId == request.RequesterId || !context.Profiles.Any(profile =>
-                profile.Id == membership.UserId
-                && (profile.ModerationStatus == ProfileModerationStatus.Hidden
-                    || (!request.RequesterIsMember && profile.Visibility == ProfileVisibility.Private))));
+        ClubMemberVisibility.Nameable(context, request.ClubId, request.RequesterId, request.RequesterIsMember);
 
     private sealed record MembershipRow(
         ClubCardResponse Card,

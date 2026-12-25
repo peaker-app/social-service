@@ -1,6 +1,7 @@
 using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
+using SocialService.Application.Challenges;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 
@@ -10,6 +11,7 @@ internal sealed class ProjectAscentRegisteredCommandHandler(
     IDeletedUserRepository deletedUserRepository,
     IFeedAscentRepository feedAscentRepository,
     CompanionTagNotices companionTagNotices,
+    ChallengeAwards challengeAwards,
     IUnitOfWork unitOfWork) : ICommandHandler<ProjectAscentRegisteredCommand>
 {
     public async Task<Result> Handle(ProjectAscentRegisteredCommand command, CancellationToken cancellationToken)
@@ -35,8 +37,18 @@ internal sealed class ProjectAscentRegisteredCommandHandler(
         }
 
         await companionTagNotices.NotifyNewcomersAsync(ascent, notifiedBefore, cancellationToken);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await SaveAndAwardAsync(change.UserId, cancellationToken);
 
         return Result.Success();
+    }
+
+    private async Task SaveAndAwardAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+
+        if (await challengeAwards.EvaluateAsync(userId, cancellationToken))
+        {
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
     }
 }

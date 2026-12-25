@@ -2,6 +2,7 @@ using Common.Application.Abstractions;
 using Common.Application.Messaging;
 using Common.Domain.Results;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Challenges;
 using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
@@ -28,6 +29,8 @@ internal sealed class DeleteUserSocialDataCommandHandler(
     INotificationRepository notificationRepository,
     ISuggestionDismissalRepository dismissalRepository,
     ISuggestionOptOutRepository optOutRepository,
+    IChallengeParticipationRepository participationRepository,
+    IChallengeBadgeRepository badgeRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<DeleteUserSocialDataCommand>
 {
@@ -45,6 +48,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         await ForgetReporterAsync(command.UserId, cancellationToken);
         await RemoveNotificationsAsync(command.UserId, cancellationToken);
         await RemoveSuggestionDataAsync(command.UserId, cancellationToken);
+        await RemoveChallengeDataAsync(command.UserId, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -147,6 +151,19 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         foreach (Notification notification in await notificationRepository.ListCausedByAsync(userId, cancellationToken))
         {
             notificationRepository.Remove(notification);
+        }
+    }
+
+    private async Task RemoveChallengeDataAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (ChallengeParticipation participation in await participationRepository.ListForUserAsync(userId, cancellationToken))
+        {
+            participationRepository.Remove(participation);
+        }
+
+        foreach (ChallengeBadge badge in await badgeRepository.ListForUserAsync(userId, cancellationToken))
+        {
+            badgeRepository.Remove(badge);
         }
     }
 

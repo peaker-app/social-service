@@ -1,4 +1,5 @@
 using SocialService.Application.Blocks.ListBlocks;
+using SocialService.Application.Challenges;
 using SocialService.Application.Follows.ListFollowers;
 using SocialService.Application.Notifications.GetMyNotifications;
 using SocialService.Application.Suggestions;
@@ -18,4 +19,6 @@ public sealed record SocialExportResponse(
     IReadOnlyList<FiledReportResponse> Reports,
     IReadOnlyList<NotificationResponse> ModerationDecisions,
     IReadOnlyList<DismissedSuggestionResponse> DismissedSuggestions,
-    bool SuggestMe);
+    bool SuggestMe,
+    IReadOnlyList<ChallengeParticipationExportResponse> Challenges,
+    IReadOnlyList<BadgeResponse> Badges);

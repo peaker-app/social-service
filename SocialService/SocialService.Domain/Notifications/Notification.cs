@@ -36,6 +36,14 @@ public sealed class Notification : AggregateRoot
             Payload = payload
         };
 
+    public static Notification ChallengeCompleted(Guid recipientId, Guid challengeId, string payload) =>
+        new(Guid.CreateVersion7(), recipientId, NotificationType.ChallengeCompleted)
+        {
+            SubjectType = NotificationSubjectType.Challenge,
+            SubjectId = challengeId,
+            Payload = payload
+        };
+
     public static Notification FromActor(NotificationDraft draft) =>
         new(Guid.CreateVersion7(), draft.RecipientId, draft.Type)
         {

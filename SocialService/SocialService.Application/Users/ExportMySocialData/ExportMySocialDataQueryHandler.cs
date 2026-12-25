@@ -14,7 +14,8 @@ internal sealed class ExportMySocialDataQueryHandler(
     IClubReader clubReader,
     IReportReader reportReader,
     INotificationReader notificationReader,
-    ISuggestionReader suggestionReader)
+    ISuggestionReader suggestionReader,
+    IChallengeReader challengeReader)
     : IQueryHandler<ExportMySocialDataQuery, SocialExportResponse>
 {
     private static readonly PageRequest Everything = new(PageRequest.MinPage, int.MaxValue);
@@ -41,6 +42,8 @@ internal sealed class ExportMySocialDataQueryHandler(
             await reportReader.ListFiledByAsync(userId, cancellationToken),
             await notificationReader.ListAllAsync(userId, cancellationToken),
             suggestions.Dismissed,
-            suggestions.SuggestMe);
+            suggestions.SuggestMe,
+            await challengeReader.ListParticipationsAsync(userId, cancellationToken),
+            await challengeReader.ListBadgesAsync(userId, cancellationToken));
     }
 }
