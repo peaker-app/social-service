@@ -11,6 +11,7 @@
         <PrivateAssets>all</PrivateAssets>
       </PackageReference>
       <PackageReference Include="CloudinaryDotNet" />
+      <PackageReference Include="Google.Apis.Auth" />
       <PackageReference Include="MailKit" />
       <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     </ItemGroup>

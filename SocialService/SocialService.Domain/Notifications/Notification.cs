@@ -1,4 +1,5 @@
 using Common.Domain.Abstractions;
+using SocialService.Domain.Notifications.Events;
 
 namespace SocialService.Domain.Notifications;
 
@@ -29,33 +30,40 @@ public sealed class Notification : AggregateRoot
     public DateTime? ReadAtUtc { get; private set; }
 
     public static Notification ModerationDecision(Guid recipientId, Guid actionId, string payload) =>
-        new(Guid.CreateVersion7(), recipientId, NotificationType.ModerationDecision)
+        Created(new Notification(Guid.CreateVersion7(), recipientId, NotificationType.ModerationDecision)
         {
             SubjectType = NotificationSubjectType.ModerationAction,
             SubjectId = actionId,
             Payload = payload
-        };
+        });
 
     public static Notification ChallengeCompleted(Guid recipientId, Guid challengeId, string payload) =>
-        new(Guid.CreateVersion7(), recipientId, NotificationType.ChallengeCompleted)
+        Created(new Notification(Guid.CreateVersion7(), recipientId, NotificationType.ChallengeCompleted)
         {
             SubjectType = NotificationSubjectType.Challenge,
             SubjectId = challengeId,
             Payload = payload
-        };
+        });
 
     public static Notification FromActor(NotificationDraft draft) =>
-        new(Guid.CreateVersion7(), draft.RecipientId, draft.Type)
+        Created(new Notification(Guid.CreateVersion7(), draft.RecipientId, draft.Type)
         {
             ActorId = draft.ActorId,
             SubjectType = draft.Subject.Type,
             SubjectId = draft.Subject.Id,
             Payload = draft.Payload
-        };
+        });
 
     public bool IsRead => ReadAtUtc is not null;
 
     public bool IsDirectedToItsActor => ActorId == RecipientId;
 
     public void MarkRead(DateTime readAtUtc) => ReadAtUtc ??= readAtUtc;
+
+    private static Notification Created(Notification notification)
+    {
+        notification.Raise(new NotificationCreatedDomainEvent(notification.Id));
+
+        return notification;
+    }
 }

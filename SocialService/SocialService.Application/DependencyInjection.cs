@@ -8,6 +8,9 @@ using SocialService.Application.Follows;
 using SocialService.Application.Moderation.Access;
 using SocialService.Application.Moderation.ModerateContent;
 using SocialService.Application.Notifications;
+using SocialService.Application.Notifications.Push;
+using SocialService.Domain.Notifications.Events;
+using Common.Application.Abstractions;
 using SocialService.Application.Users;
 using FluentValidation;
 using MediatR;
@@ -42,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<ChallengeProgressCalculator>();
         services.AddScoped<ChallengeAwards>();
         services.AddScoped<MyChallenges>();
+        services.AddScoped<IDomainEventHandler<NotificationCreatedDomainEvent>, SendPushOnNotificationCreated>();
 
         return services;
     }

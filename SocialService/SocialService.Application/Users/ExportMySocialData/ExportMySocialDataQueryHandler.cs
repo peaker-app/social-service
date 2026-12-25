@@ -3,6 +3,7 @@ using Common.Application.Pagination;
 using Common.Domain.Results;
 using SocialService.Application.Abstractions;
 using SocialService.Application.Blocks.ListBlocks;
+using SocialService.Domain.PushDevices;
 
 namespace SocialService.Application.Users.ExportMySocialData;
 
@@ -15,7 +16,8 @@ internal sealed class ExportMySocialDataQueryHandler(
     IReportReader reportReader,
     INotificationReader notificationReader,
     ISuggestionReader suggestionReader,
-    IChallengeReader challengeReader)
+    IChallengeReader challengeReader,
+    IPushDeviceRepository pushDeviceRepository)
     : IQueryHandler<ExportMySocialDataQuery, SocialExportResponse>
 {
     private static readonly PageRequest Everything = new(PageRequest.MinPage, int.MaxValue);
@@ -44,6 +46,8 @@ internal sealed class ExportMySocialDataQueryHandler(
             suggestions.Dismissed,
             suggestions.SuggestMe,
             await challengeReader.ListParticipationsAsync(userId, cancellationToken),
-            await challengeReader.ListBadgesAsync(userId, cancellationToken));
+            await challengeReader.ListBadgesAsync(userId, cancellationToken),
+            [.. (await pushDeviceRepository.ListForUserAsync(userId, cancellationToken)).Select(device =>
+                new PushDeviceExportResponse(device.InstallationId, device.Platform.ToString(), device.Locale, device.CreatedAtUtc, device.UpdatedAtUtc))]);
     }
 }

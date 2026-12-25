@@ -921,6 +921,11 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)")
+                        .HasColumnName("display_name");
+
                     b.Property<DateTime>("LastEventAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_event_at_utc");
@@ -949,6 +954,59 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                         .HasFilter("country_code IS NOT NULL");
 
                     b.ToTable("profile_directory", (string)null);
+                });
+
+            modelBuilder.Entity("SocialService.Domain.PushDevices.PushDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("InstallationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("installation_id");
+
+                    b.Property<string>("Locale")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("locale");
+
+                    b.Property<string>("Platform")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("platform");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(1024)
+                        .HasColumnType("character varying(1024)")
+                        .HasColumnName("token");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "UserId" }, "ix_push_devices_user");
+
+                    b.HasIndex(new[] { "InstallationId" }, "ux_push_devices_installation")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "Token" }, "ux_push_devices_token")
+                        .IsUnique();
+
+                    b.ToTable("push_devices", (string)null);
                 });
 
             modelBuilder.Entity("SocialService.Domain.Suggestions.SuggestionDismissal", b =>

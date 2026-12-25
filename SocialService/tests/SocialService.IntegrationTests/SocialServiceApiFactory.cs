@@ -77,6 +77,8 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
 
     public FakeClubAvatarStorage ClubAvatarStorage { get; } = new();
 
+    public FakePushSender PushSender { get; } = new();
+
     public HttpClient CreateAdminClient(Guid adminId)
     {
         HttpClient client = CreateClient();
@@ -483,6 +485,8 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             services.AddSingleton<INoticeMailSender>(MailSender);
             services.RemoveAll<IClubAvatarStorage>();
             services.AddSingleton<IClubAvatarStorage>(ClubAvatarStorage);
+            services.RemoveAll<IPushSender>();
+            services.AddSingleton<IPushSender>(PushSender);
         });
     }
 

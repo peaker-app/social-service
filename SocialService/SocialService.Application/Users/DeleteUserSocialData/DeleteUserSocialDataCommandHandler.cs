@@ -12,6 +12,7 @@ using SocialService.Domain.Kudos;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
+using SocialService.Domain.PushDevices;
 using SocialService.Domain.Suggestions;
 
 namespace SocialService.Application.Users.DeleteUserSocialData;
@@ -31,6 +32,7 @@ internal sealed class DeleteUserSocialDataCommandHandler(
     ISuggestionOptOutRepository optOutRepository,
     IChallengeParticipationRepository participationRepository,
     IChallengeBadgeRepository badgeRepository,
+    IPushDeviceRepository pushDeviceRepository,
     IUnitOfWork unitOfWork,
     IDateTimeProvider dateTimeProvider) : ICommandHandler<DeleteUserSocialDataCommand>
 {
@@ -49,10 +51,19 @@ internal sealed class DeleteUserSocialDataCommandHandler(
         await RemoveNotificationsAsync(command.UserId, cancellationToken);
         await RemoveSuggestionDataAsync(command.UserId, cancellationToken);
         await RemoveChallengeDataAsync(command.UserId, cancellationToken);
+        await RemovePushDevicesAsync(command.UserId, cancellationToken);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return Result.Success();
+    }
+
+    private async Task RemovePushDevicesAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        foreach (PushDevice device in await pushDeviceRepository.ListForUserAsync(userId, cancellationToken))
+        {
+            pushDeviceRepository.Remove(device);
+        }
     }
 
     private async Task MarkDeletedAsync(Guid userId, CancellationToken cancellationToken)

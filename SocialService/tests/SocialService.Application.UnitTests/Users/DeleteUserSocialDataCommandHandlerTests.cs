@@ -14,6 +14,7 @@ using SocialService.Domain.Follows;
 using SocialService.Domain.Moderation;
 using SocialService.Domain.Notifications;
 using SocialService.Domain.Profiles;
+using SocialService.Domain.PushDevices;
 using SocialService.Domain.Suggestions;
 using Xunit;
 
@@ -37,6 +38,7 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly ISuggestionOptOutRepository _optOuts = Substitute.For<ISuggestionOptOutRepository>();
     private readonly IChallengeParticipationRepository _participations = Substitute.For<IChallengeParticipationRepository>();
     private readonly IChallengeBadgeRepository _badges = Substitute.For<IChallengeBadgeRepository>();
+    private readonly IPushDeviceRepository _pushDevices = Substitute.For<IPushDeviceRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly DeleteUserSocialDataCommandHandler _handler;
 
@@ -56,7 +58,19 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
             .Returns(Array.Empty<Notification>());
         _dismissals.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<SuggestionDismissal>());
         _handler = new DeleteUserSocialDataCommandHandler(
-            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _clubs, _reports, _notifications, _dismissals, _optOuts, _participations, _badges, _unitOfWork, clock);
+            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _clubs, _reports, _notifications, _dismissals, _optOuts, _participations, _badges, _pushDevices, _unitOfWork, clock);
+    }
+
+    [Fact]
+    public async Task Handle_RemovesThePushDevicesOfTheUser()
+    {
+        Guid userId = Guid.CreateVersion7();
+        PushDevice device = PushDevice.Register(new PushDeviceRegistration(Guid.CreateVersion7(), userId, "token", PushPlatform.Android, "es"));
+        _pushDevices.ListForUserAsync(userId, Arg.Any<CancellationToken>()).Returns([device]);
+
+        await _handler.Handle(new DeleteUserSocialDataCommand(userId), CancellationToken.None);
+
+        _pushDevices.Received(1).Remove(device);
     }
 
     [Fact]
