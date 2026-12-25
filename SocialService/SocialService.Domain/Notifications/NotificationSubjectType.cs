@@ -6,5 +6,6 @@ public enum NotificationSubjectType
     User = 1,
     Ascent = 2,
     Comment = 3,
-    Club = 4
+    Club = 4,
+    Challenge = 5
 }

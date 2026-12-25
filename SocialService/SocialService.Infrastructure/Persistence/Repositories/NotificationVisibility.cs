@@ -13,7 +13,12 @@ internal sealed class NotificationVisibility(SocialDbContext context)
     public Expression<Func<Notification, bool>> Shown() =>
         ExpressionUnion.AnyOf(
             notification => notification.Type == NotificationType.ModerationDecision,
+            BadgeStillThere(),
             ExpressionUnion.AllOf(ActorStillReachable(), OriginStillThere()));
+
+    private Expression<Func<Notification, bool>> BadgeStillThere() =>
+        notification => notification.Type == NotificationType.ChallengeCompleted
+            && context.ChallengeBadges.Any(badge => badge.ChallengeId == notification.SubjectId && badge.UserId == notification.RecipientId);
 
     private Expression<Func<Notification, bool>> ActorStillReachable() =>
         notification => notification.ActorId != null

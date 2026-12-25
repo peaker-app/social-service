@@ -10,5 +10,6 @@ public enum NotificationType
     CommentReceived = 5,
     ClubJoinRequested = 6,
     ClubInvitation = 7,
-    CompanionTagged = 8
+    CompanionTagged = 8,
+    ChallengeCompleted = 9
 }

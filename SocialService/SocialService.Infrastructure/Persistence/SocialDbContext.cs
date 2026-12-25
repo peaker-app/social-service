@@ -3,6 +3,7 @@ using Common.Infrastructure.Persistence.Idempotency;
 using Common.Infrastructure.Persistence.Outbox;
 using Microsoft.EntityFrameworkCore;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Challenges;
 using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
@@ -43,6 +44,12 @@ public sealed class SocialDbContext(DbContextOptions<SocialDbContext> options) :
     public DbSet<SuggestionDismissal> SuggestionDismissals => Set<SuggestionDismissal>();
 
     public DbSet<SuggestionOptOut> SuggestionOptOuts => Set<SuggestionOptOut>();
+
+    public DbSet<Challenge> Challenges => Set<Challenge>();
+
+    public DbSet<ChallengeParticipation> ChallengeParticipations => Set<ChallengeParticipation>();
+
+    public DbSet<ChallengeBadge> ChallengeBadges => Set<ChallengeBadge>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

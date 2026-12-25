@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SocialService.API.Requests;
+using SocialService.Application.Challenges;
+using SocialService.Application.Challenges.ListClubChallengeMembers;
+using SocialService.Application.Challenges.ListClubChallenges;
 using SocialService.Application.Clubs;
 using SocialService.Application.Clubs.ListClubPeakMembers;
 using SocialService.Application.Clubs.ListClubPeaks;
@@ -43,6 +46,24 @@ public sealed class ClubContentController(ISender sender, IUserContext userConte
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Activity(Guid clubId, [FromQuery] ClubActivityQueryRequest request, CancellationToken cancellationToken) =>
         (await sender.Send(request.ToQuery(clubId, CurrentUserOrNull), cancellationToken)).ToActionResult();
+
+    [HttpGet("challenges")]
+    [ProducesResponseType(typeof(IReadOnlyList<ClubChallengeResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Challenges(Guid clubId, CancellationToken cancellationToken) =>
+        (await sender.Send(new ListClubChallengesQuery(clubId, CurrentUserOrNull), cancellationToken)).ToActionResult();
+
+    [HttpGet("challenges/{challengeId:guid}/members")]
+    [ProducesResponseType(typeof(PagedResult<ClubChallengeMemberResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ChallengeMembers(
+        Guid clubId,
+        Guid challengeId,
+        [FromQuery] PageQueryRequest request,
+        CancellationToken cancellationToken) =>
+        (await sender.Send(new ListClubChallengeMembersQuery(clubId, challengeId, CurrentUserOrNull, request.ToPageRequest()), cancellationToken))
+            .ToActionResult();
 
     private Guid? CurrentUserOrNull => userContext.IsAuthenticated ? userContext.UserId : null;
 }

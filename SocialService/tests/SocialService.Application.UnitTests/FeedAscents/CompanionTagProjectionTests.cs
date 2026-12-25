@@ -1,10 +1,13 @@
 using Common.Application.Abstractions;
 using FluentAssertions;
 using NSubstitute;
+using SocialService.Application.Abstractions;
+using SocialService.Application.Challenges;
 using SocialService.Application.FeedAscents;
 using SocialService.Application.FeedAscents.ProjectAscentRegistered;
 using SocialService.Application.FeedAscents.ProjectAscentUpdated;
 using SocialService.Application.Notifications;
+using SocialService.Domain.Challenges;
 using SocialService.Domain.DeletedUsers;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Notifications;
@@ -97,10 +100,19 @@ public sealed class CompanionTagProjectionTests
     }
 
     private ProjectAscentRegisteredCommandHandler RegisteredHandler() =>
-        new(_deletedUsers, _ascents, new CompanionTagNotices(new Notifier(_notifications)), _unitOfWork);
+        new(_deletedUsers, _ascents, new CompanionTagNotices(new Notifier(_notifications)), Awards(), _unitOfWork);
 
     private ProjectAscentUpdatedCommandHandler UpdatedHandler() =>
-        new(_deletedUsers, _ascents, new CompanionTagNotices(new Notifier(_notifications)), _unitOfWork);
+        new(_deletedUsers, _ascents, new CompanionTagNotices(new Notifier(_notifications)), Awards(), _unitOfWork);
+
+    private ChallengeAwards Awards() =>
+        new(
+            Substitute.For<IChallengeParticipationRepository>(),
+            Substitute.For<IChallengeRepository>(),
+            Substitute.For<IChallengeBadgeRepository>(),
+            new ChallengeProgressCalculator(Substitute.For<IChallengeAscentReader>()),
+            new Notifier(_notifications),
+            Substitute.For<IDateTimeProvider>());
 
     private IEnumerable<Guid> NotifiedRecipients() =>
         _notifications.ReceivedCalls()

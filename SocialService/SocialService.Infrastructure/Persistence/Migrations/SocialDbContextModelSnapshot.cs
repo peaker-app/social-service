@@ -124,6 +124,155 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("SocialService.Domain.Challenges.Challenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateOnly>("EndsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("ends_on");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("kind");
+
+                    b.Property<int?>("MinAltitude")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_altitude_m");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("integer")
+                        .HasColumnName("month");
+
+                    b.Property<DateTime>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<Guid>("PublishedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date")
+                        .HasColumnName("starts_on");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<int>("Target")
+                        .HasColumnType("integer")
+                        .HasColumnName("target");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer")
+                        .HasColumnName("year");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "Year", "Month" }, "ix_challenges_month");
+
+                    b.HasIndex(new[] { "StartsOn" }, "ix_challenges_starts_on");
+
+                    b.ToTable("challenges", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_challenges_month", "month BETWEEN 1 AND 12");
+
+                            t.HasCheckConstraint("ck_challenges_target", "target BETWEEN 1 AND 100");
+                        });
+                });
+
+            modelBuilder.Entity("SocialService.Domain.Challenges.ChallengeBadge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChallengeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("challenge_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime>("EarnedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("earned_at_utc");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "UserId", "EarnedAtUtc" }, "ix_challenge_badges_user")
+                        .IsDescending(false, true);
+
+                    b.HasIndex(new[] { "ChallengeId", "UserId" }, "ux_challenge_badges_pair")
+                        .IsUnique();
+
+                    b.ToTable("challenge_badges", (string)null);
+                });
+
+            modelBuilder.Entity("SocialService.Domain.Challenges.ChallengeParticipation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ChallengeId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("challenge_id");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTime>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at_utc");
+
+                    b.Property<DateOnly>("JoinedOn")
+                        .HasColumnType("date")
+                        .HasColumnName("joined_on");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "UserId", "ChallengeId" }, "ix_challenge_participants_user");
+
+                    b.HasIndex(new[] { "ChallengeId", "UserId" }, "ux_challenge_participants_pair")
+                        .IsUnique();
+
+                    b.ToTable("challenge_participants", (string)null);
+                });
+
             modelBuilder.Entity("SocialService.Domain.Clubs.Club", b =>
                 {
                     b.Property<Guid>("Id")
@@ -855,6 +1004,24 @@ namespace SocialService.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("suggestion_opt_outs", (string)null);
+                });
+
+            modelBuilder.Entity("SocialService.Domain.Challenges.ChallengeBadge", b =>
+                {
+                    b.HasOne("SocialService.Domain.Challenges.Challenge", null)
+                        .WithMany()
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("SocialService.Domain.Challenges.ChallengeParticipation", b =>
+                {
+                    b.HasOne("SocialService.Domain.Challenges.Challenge", null)
+                        .WithMany()
+                        .HasForeignKey("ChallengeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("SocialService.Domain.Clubs.ClubMembership", b =>

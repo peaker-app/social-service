@@ -4,6 +4,7 @@ using FluentAssertions;
 using NSubstitute;
 using SocialService.Application.Users.DeleteUserSocialData;
 using SocialService.Domain.Blocks;
+using SocialService.Domain.Challenges;
 using SocialService.Domain.Clubs;
 using SocialService.Domain.Comments;
 using SocialService.Domain.DeletedUsers;
@@ -34,6 +35,8 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
     private readonly INotificationRepository _notifications = Substitute.For<INotificationRepository>();
     private readonly ISuggestionDismissalRepository _dismissals = Substitute.For<ISuggestionDismissalRepository>();
     private readonly ISuggestionOptOutRepository _optOuts = Substitute.For<ISuggestionOptOutRepository>();
+    private readonly IChallengeParticipationRepository _participations = Substitute.For<IChallengeParticipationRepository>();
+    private readonly IChallengeBadgeRepository _badges = Substitute.For<IChallengeBadgeRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
     private readonly DeleteUserSocialDataCommandHandler _handler;
 
@@ -53,7 +56,7 @@ public sealed class DeleteUserSocialDataCommandHandlerTests
             .Returns(Array.Empty<Notification>());
         _dismissals.ListInvolvingAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<SuggestionDismissal>());
         _handler = new DeleteUserSocialDataCommandHandler(
-            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _clubs, _reports, _notifications, _dismissals, _optOuts, _unitOfWork, clock);
+            _repository, _profiles, _follows, _blocks, _feedAscents, _kudos, _comments, _clubs, _reports, _notifications, _dismissals, _optOuts, _participations, _badges, _unitOfWork, clock);
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using SocialService.Application.Kudos.Access;
 using Common.Application.Behaviors;
 using SocialService.Application.Blocks;
+using SocialService.Application.Challenges;
 using SocialService.Application.Clubs;
 using SocialService.Application.FeedAscents;
 using SocialService.Application.Follows;
@@ -38,6 +39,9 @@ public static class DependencyInjection
         services.AddScoped<ContentModerator>();
         services.AddScoped<Notifier>();
         services.AddScoped<CompanionTagNotices>();
+        services.AddScoped<ChallengeProgressCalculator>();
+        services.AddScoped<ChallengeAwards>();
+        services.AddScoped<MyChallenges>();
 
         return services;
     }

@@ -8,6 +8,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using SocialService.API.Requests;
+using SocialService.Application.Challenges;
+using SocialService.Application.Challenges.ListUserBadges;
 using SocialService.Application.Follows.GetRelationshipSummary;
 using SocialService.Application.Follows.ListFollowers;
 using SocialService.Application.Follows.ListFollowing;
@@ -19,6 +21,12 @@ namespace SocialService.API.Controllers;
 [AllowAnonymous]
 public sealed class SocialUsersController(ISender sender, IUserContext userContext) : ControllerBase
 {
+    [HttpGet("badges")]
+    [ProducesResponseType(typeof(IReadOnlyList<BadgeResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ListBadges(Guid userId, CancellationToken cancellationToken) =>
+        (await sender.Send(new ListUserBadgesQuery(userId, CurrentUserOrNull), cancellationToken)).ToActionResult();
+
     [HttpGet("followers")]
     [ProducesResponseType(typeof(PagedResponse<FollowListItemResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

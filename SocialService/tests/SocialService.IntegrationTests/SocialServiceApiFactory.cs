@@ -16,6 +16,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using SocialService.Domain.Challenges;
 using SocialService.Domain.FeedAscents;
 using SocialService.Domain.Follows;
 using SocialService.Domain.Profiles;
@@ -305,6 +306,21 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
             .Where(club => club.Id == clubId)
             .Select(club => club.AvatarPublicId)
             .SingleOrDefaultAsync();
+    }
+
+    public async Task<Guid> SeedChallengeAsync(ChallengeGoal goal, DateOnly? month = null)
+    {
+        await using AsyncServiceScope scope = Services.CreateAsyncScope();
+        SocialDbContext context = scope.ServiceProvider.GetRequiredService<SocialDbContext>();
+        DateOnly today = DateOnly.FromDateTime(DateTime.UtcNow);
+        DateOnly target = month ?? today;
+        Challenge challenge = Challenge.Publish(
+            new ChallengeDraft(target.Year, target.Month, goal, Guid.CreateVersion7(), DateTime.UtcNow), today).Value;
+
+        context.Challenges.Add(challenge);
+        await context.SaveChangesAsync();
+
+        return challenge.Id;
     }
 
     public async Task ExecuteSqlAsync(string sql)
