@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\SocialService.Domain\SocialService.Domain.csproj" />
+        <ProjectReference Include="..\..\..\common-library\Common\Common.Application\Common.Application.csproj" />
+        <ProjectReference Include="..\..\..\common-library\Common\Common.Contracts\Common.Contracts.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <EmbeddedResource Include="Notifications\Push\push-texts.json" LogicalName="SocialService.Application.Notifications.Push.push-texts.json" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SocialService.Application.UnitTests" />
+        <InternalsVisibleTo Include="SocialService.IntegrationTests" />
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+    </ItemGroup>
+
+</Project>

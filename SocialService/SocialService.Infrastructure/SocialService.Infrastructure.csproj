@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <ItemGroup>
+        <ProjectReference Include="..\SocialService.Application\SocialService.Application.csproj" />
+        <ProjectReference Include="..\..\..\common-library\Common\Common.Infrastructure\Common.Infrastructure.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+        <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        <PrivateAssets>all</PrivateAssets>
+      </PackageReference>
+      <PackageReference Include="CloudinaryDotNet" />
+      <PackageReference Include="Google.Apis.Auth" />
+      <PackageReference Include="MailKit" />
+      <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="SocialService.IntegrationTests" />
+    </ItemGroup>
+
+</Project>
