@@ -22,6 +22,7 @@ public sealed class PairConcurrencyInterceptor : SaveChangesInterceptor
         FollowPairIndex,
         BlockPairIndex,
         ReportPairIndex,
+        ChallengeParticipationConfiguration.PairIndex,
         ClubMembershipConfiguration.PairIndex,
         ClubMembershipConfiguration.OwnerIndex,
         ClubConfiguration.SlugIndex,
