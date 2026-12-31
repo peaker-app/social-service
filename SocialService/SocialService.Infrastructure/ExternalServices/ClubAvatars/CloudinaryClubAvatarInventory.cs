@@ -11,12 +11,12 @@ internal sealed class CloudinaryClubAvatarInventory(CloudinaryFactory cloudinary
 
     public Task<IReadOnlyCollection<StoredClubAvatarAsset>> ListQuarantinedAsync(CancellationToken cancellationToken) =>
         CollectAsync(
-            new AssetQuery(BuildQuarantineParameters, IsAuthenticated),
+            new AssetQuery(BuildQuarantineParameters, IsOwn),
             cancellationToken);
 
     public Task<IReadOnlyCollection<StoredClubAvatarAsset>> ListConfirmedAsync(CancellationToken cancellationToken) =>
         CollectAsync(
-            new AssetQuery(BuildFolderParameters, resource => IsAuthenticated(resource) && !IsQuarantined(resource)),
+            new AssetQuery(BuildFolderParameters, resource => IsOwn(resource) && !IsQuarantined(resource)),
             cancellationToken);
 
     private static ListResourcesByTagParams BuildQuarantineParameters(string? cursor) =>
@@ -37,6 +37,10 @@ internal sealed class CloudinaryClubAvatarInventory(CloudinaryFactory cloudinary
             MaxResults = PageSize,
             NextCursor = cursor
         };
+
+    private bool IsOwn(Resource resource) =>
+        IsAuthenticated(resource)
+        && resource.PublicId.StartsWith($"{cloudinaryFactory.Options.Folder}/", StringComparison.Ordinal);
 
     private static bool IsAuthenticated(Resource resource) =>
         string.Equals(resource.Type, ClubAvatarDelivery.AuthenticatedType, StringComparison.Ordinal);

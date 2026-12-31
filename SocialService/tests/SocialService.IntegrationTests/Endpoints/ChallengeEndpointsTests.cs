@@ -145,6 +145,18 @@ public sealed class ChallengeEndpointsTests(SocialServiceApiFactory factory)
     }
 
     [Fact]
+    public async Task Join_SeveralRequestsInFlight_LeaveOneParticipationAndTheRestConflict()
+    {
+        Guid me = await UserAsync();
+        Guid challenge = await factory.SeedChallengeAsync(new ChallengeGoal(ChallengeKind.Ascents, 3, null));
+
+        HttpResponseMessage[] responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => JoinAsync(me, challenge)));
+
+        responses.Count(response => response.StatusCode == HttpStatusCode.Created).Should().Be(1);
+        responses.Count(response => response.StatusCode == HttpStatusCode.Conflict).Should().Be(5);
+    }
+
+    [Fact]
     public async Task Progress_CountsPublicAscentsFromJoiningAndAwardsAPermanentBadgeWithANotice()
     {
         Guid me = await UserAsync();
