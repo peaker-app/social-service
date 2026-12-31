@@ -15,7 +15,7 @@ public sealed class FeedEndpointsTests(SocialServiceApiFactory factory)
     private static readonly DateTime Base = new(2026, 12, 1, 9, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public async Task Feed_ShowsPublicAndFollowersOnlyOfFollowedPeopleOnly()
+    public async Task Feed_ShowsPublicAndFollowersOnlyOfFollowedPeopleAndNothingFromStrangers()
     {
         (Guid me, Guid followed) = await FollowingAsync();
         Guid stranger = Guid.CreateVersion7();
@@ -23,12 +23,75 @@ public sealed class FeedEndpointsTests(SocialServiceApiFactory factory)
         Guid followersOnly = await RegisterAsync(followed, "FollowersOnly", Base.AddMinutes(1));
         Guid privateOne = await RegisterAsync(followed, "Private", Base.AddMinutes(2));
         Guid strangers = await RegisterAsync(stranger, "Public", Base.AddMinutes(3));
-        Guid mine = await RegisterAsync(me, "Public", Base.AddMinutes(4));
 
         IReadOnlyList<Guid> feed = await FeedIdsAsync(me);
 
         feed.Should().Equal(followersOnly, publicOne);
-        feed.Should().NotContain([privateOne, strangers, mine]);
+        feed.Should().NotContain([privateOne, strangers]);
+    }
+
+    [Fact]
+    public async Task Feed_MixesMyOwnAscentsWhateverTheirVisibilityByRegistration()
+    {
+        (Guid me, Guid followed) = await FollowingAsync();
+        Guid minePrivate = await RegisterAsync(me, "Private", Base);
+        Guid theirs = await RegisterAsync(followed, "Public", Base.AddMinutes(1));
+        Guid mineForFollowers = await RegisterAsync(me, "FollowersOnly", Base.AddMinutes(2));
+        Guid minePublic = await RegisterAsync(me, "Public", Base.AddMinutes(3));
+
+        (await FeedIdsAsync(me)).Should().Equal(minePublic, mineForFollowers, theirs, minePrivate);
+    }
+
+    [Fact]
+    public async Task Feed_MyPrivateAscent_StaysOutOfMyFollowersFeed()
+    {
+        (Guid follower, Guid me) = await FollowingAsync();
+        Guid minePrivate = await RegisterAsync(me, "Private", Base);
+
+        (await FeedIdsAsync(me)).Should().Equal(minePrivate);
+        (await FeedIdsAsync(follower)).Should().NotContain(minePrivate);
+    }
+
+    [Fact]
+    public async Task Feed_WithoutAnyoneFollowed_ShowsMyOwnAscents()
+    {
+        Guid me = Guid.CreateVersion7();
+        Guid mine = await RegisterAsync(me, "Public", Base);
+
+        (await FeedIdsAsync(me)).Should().Equal(mine);
+    }
+
+    [Fact]
+    public async Task Feed_MyDeletedOrModeratedAscent_LeavesOnTheNextRead()
+    {
+        Guid me = Guid.CreateVersion7();
+        Guid kept = await RegisterAsync(me, "Public", Base);
+        Guid deleted = await RegisterAsync(me, "Public", Base.AddMinutes(1));
+        Guid moderated = await RegisterAsync(me, "Public", Base.AddMinutes(2));
+
+        await factory.PublishAsync(FeedEvents.Deleted(deleted, me, Base.AddMinutes(5)));
+        await factory.WaitForFeedAscentAsync(deleted, ascent => ascent.IsDeleted);
+        await factory.ExecuteSqlAsync($"UPDATE feed_ascents SET moderation_status = 'Hidden' WHERE ascent_id = '{moderated}'");
+
+        (await FeedIdsAsync(me)).Should().Equal(kept);
+    }
+
+    [Fact]
+    public async Task Feed_PagesMineAndTheirsByCursorWithoutDuplicates()
+    {
+        (Guid me, Guid followed) = await FollowingAsync();
+        Guid first = await RegisterAsync(me, "Private", Base);
+        Guid second = await RegisterAsync(followed, "Public", Base);
+        Guid third = await RegisterAsync(me, "Public", Base.AddMinutes(1));
+        Guid fourth = await RegisterAsync(followed, "Public", Base.AddMinutes(2));
+        using HttpClient client = factory.CreateAuthenticatedClient(me);
+
+        CursorPage<FeedItemResponse> newest = await PageAsync(client, "size=3");
+        CursorPage<FeedItemResponse> oldest = await PageAsync(client, $"size=3&cursor={newest.NextCursor}");
+
+        newest.Items.Select(item => item.AscentId).Should().Equal(fourth, third, second);
+        oldest.Items.Select(item => item.AscentId).Should().Equal(first);
+        oldest.NextCursor.Should().BeNull();
     }
 
     [Fact]

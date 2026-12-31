@@ -29,6 +29,16 @@ public sealed class CompanionTagsFeedTests(SocialServiceApiFactory factory)
     }
 
     [Fact]
+    public async Task Feed_MyOwnAscentTaggingSomeoneIFollow_ShowsUpOnce()
+    {
+        (Guid me, Guid friend) = await FollowingAsync();
+
+        Guid ascentId = await RegisterAsync(me, "Public", friend);
+
+        (await FeedIdsAsync(me)).Should().Equal(ascentId);
+    }
+
+    [Fact]
     public async Task Feed_AFollowersOnlyAscentTaggingSomeoneIFollow_StaysOutUnlessIFollowTheAuthor()
     {
         (Guid me, Guid friend) = await FollowingAsync();
