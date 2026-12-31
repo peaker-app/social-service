@@ -17,9 +17,10 @@ public sealed class FeedPerformanceTests(SocialServiceApiFactory factory, ITestO
     private const int Runs = 20;
     private const int PageSize = 21;
     private const int TaggedEvery = 10;
+    private const int OwnAscents = 1_000;
 
     [Fact]
-    public async Task Feed_WithFiftyThousandAscentsFiveHundredFollowedAndTags_StaysWellUnderTheBudget()
+    public async Task Feed_WithFiftyThousandAscentsFiveHundredFollowedTagsAndMyOwn_StaysWellUnderTheBudget()
     {
         Guid viewer = Guid.CreateVersion7();
         string seed = viewer.ToString("N");
@@ -35,7 +36,7 @@ public sealed class FeedPerformanceTests(SocialServiceApiFactory factory, ITestO
         output.WriteLine($"Página con cursor: mediana {cursorMedian:F1} ms en {Runs} ejecuciones");
         output.WriteLine(string.Join(Environment.NewLine, plan));
 
-        firstPage.Should().HaveCount(PageSize);
+        firstPage.Should().HaveCount(PageSize).And.Contain(item => item.UserId == viewer);
         firstMedian.Should().BeLessThan(500);
         cursorMedian.Should().BeLessThan(500);
     }
@@ -59,6 +60,7 @@ public sealed class FeedPerformanceTests(SocialServiceApiFactory factory, ITestO
             """);
 
         await SeedTagsAsync(viewer, seed);
+        await SeedOwnAsync(viewer);
         await factory.ExecuteSqlAsync("ANALYZE feed_ascents; ANALYZE follows; ANALYZE feed_ascent_companions; ANALYZE profile_directory;");
     }
 
@@ -83,6 +85,16 @@ public sealed class FeedPerformanceTests(SocialServiceApiFactory factory, ITestO
             WHERE tagged.n % {TaggedEvery} = 0
             """);
     }
+
+    private Task SeedOwnAsync(Guid viewer) =>
+        factory.ExecuteSqlAsync($"""
+            INSERT INTO feed_ascents (ascent_id, user_id, peak_id, peak_name, peak_altitude_m, ascent_date, visibility,
+                moderation_status, registered_at_utc, is_deleted, last_event_at_utc, created_at_utc, updated_at_utc)
+            SELECT gen_random_uuid(), '{viewer}'::uuid, gen_random_uuid(), 'Pico propio ' || g, 3000, DATE '2026-07-01',
+                CASE WHEN g % 3 = 0 THEN 'Private' ELSE 'Public' END,
+                'Visible', now() - (g * 10 || ' minutes')::interval, false, now(), now(), now()
+            FROM generate_series(1, {OwnAscents}) AS g
+            """);
 
     private async Task<IReadOnlyList<FeedItemResponse>> ReadAsync(Guid viewer, FeedCursor? after)
     {
