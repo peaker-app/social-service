@@ -79,7 +79,8 @@ internal sealed partial class FeedReader(SocialDbContext context) : IFeedReader
 
     private IQueryable<FeedAscent> ListableFor(Guid viewerId) =>
         ListableFromShownAuthors().Where(FollowsAuthor(viewerId))
-            .Concat(TaggedListableFor(viewerId));
+            .Concat(TaggedListableFor(viewerId))
+            .Concat(Listable().Where(ascent => ascent.UserId == viewerId));
 
     private IQueryable<FeedAscent> ListableFromShownAuthors() =>
         Listable()

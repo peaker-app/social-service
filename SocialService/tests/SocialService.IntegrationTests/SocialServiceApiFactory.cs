@@ -54,6 +54,10 @@ public sealed class SocialServiceApiFactory : WebApplicationFactory<Program>, IA
               AND EXISTS (SELECT 1 FROM profile_directory p WHERE p.user_id = t.user_id AND p.visibility = 'Public')))
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = t.user_id AND b.blocked_id = c.user_id)
             AND NOT EXISTS (SELECT 1 FROM blocks b WHERE b.blocker_id = c.user_id AND b.blocked_id = t.user_id)
+          UNION ALL
+          SELECT a.* FROM feed_ascents a
+          WHERE a.user_id = @viewer AND NOT a.is_deleted AND a.moderation_status = 'Visible'
+            AND a.registered_at_utc IS NOT NULL AND a.peak_name IS NOT NULL
         ) u
         ORDER BY u.registered_at_utc DESC, u.ascent_id DESC
         LIMIT @limit
